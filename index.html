@@ -230,19 +230,69 @@ footer button { background: none; border: 1px solid var(--line); border-radius: 
   .watch { grid-column: 1 / -1; }
   .wl { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+.mnav { display: none; }
 @media (max-width: 760px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
-  .wl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #chart { height: 220px; }
-  .stat.big b { font-size: 20px; }
-  .stats { gap: 8px 18px; }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .tape { margin-bottom: 8px; }
+  /* compact header: brand + clock on one row, stats in a tight grid */
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+  .brand { font-size: 19px; grid-row: 1; grid-column: 1; white-space: nowrap; }
+  .brand small { display: none; }
+  .holdStat { display: none; }
+  .side { grid-row: 1; grid-column: 2; gap: 8px; }
+  .clock { min-width: 0; width: 84px; }
+  .clock span { font-size: 10px; white-space: nowrap; }
+  .mute { padding: 5px 7px; font-size: 11px; white-space: nowrap; }
+  .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
+  .stat.big { grid-column: 1 / -1; }
+  .stat.big b { font-size: 26px; }
+  .stat.stars { grid-column: 1 / -1; }
+  .stat b { font-size: 14px; }
+  .stat label { font-size: 10px; }
+  .goal { margin-top: 10px; padding: 7px 10px; font-size: 12px; gap: 6px 10px; }
+  .grid { grid-template-columns: minmax(0, 1fr); margin-top: 10px; gap: 10px; }
+  .panel { padding: 10px; }
+  /* watchlist becomes a swipeable strip */
+  .watch h2 { display: none; }
+  .wl { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
+  .wl::-webkit-scrollbar { display: none; }
+  .row { flex: 0 0 138px; scroll-snap-align: start; padding: 6px 8px; background: var(--panel-2); }
+  .row .meta { display: none; }
+  .row svg { height: 18px; }
+  #chart { height: 180px; }
+  .chartHead .tk, .chartHead b { font-size: 18px; }
+  /* Buy/Sell stay pinned above the tab bar on the Trade screen */
+  body[data-view="trade"] { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  body[data-view="trade"] .actions { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 44;
+    background: var(--ink); border-top: 1px solid var(--line); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .actions button { padding: 11px 10px; font-size: 17px; }
+  body[data-view="trade"] #toasts { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { flex: 0 0 auto; }
+  #newsList { max-height: none; }
+  .modal .box { max-height: 88vh; overflow-y: auto; }
+  #toasts { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; max-width: none; }
+  /* bottom tab bar switches between three screens */
+  .mnav { display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+    background: var(--panel); border-top: 1px solid var(--line);
+    padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .mnav button { position: relative; background: none; border: 0; border-radius: 10px; padding: 6px 4px; display: grid; justify-items: center; gap: 2px; font-size: 20px; line-height: 1; }
+  .mnav button span { font-family: var(--display); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .mnav button[aria-pressed="true"] { background: var(--panel-2); }
+  .mnav button[aria-pressed="true"] span { color: var(--amber); }
+  .mnav .badge { position: absolute; top: 4px; right: calc(50% - 20px); min-width: 8px; height: 8px; border-radius: 4px; background: var(--star); }
+  body[data-view="trade"] .newsPanel, body[data-view="trade"] .empire, body[data-view="trade"] footer { display: none; }
+  body[data-view="news"] .watch, body[data-view="news"] .chartPanel, body[data-view="news"] .ticket, body[data-view="news"] .empire, body[data-view="news"] footer { display: none; }
+  body[data-view="firm"] .watch, body[data-view="firm"] .center { display: none; }
 }
+button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 </style>
 </head>
-<body>
+<body data-view="trade">
 
 <div class="tape" aria-hidden="true"><div class="tapeInner" id="tape"></div></div>
 
@@ -251,7 +301,7 @@ footer button { background: none; border: 1px solid var(--line); border-radius: 
   <div class="stats">
     <div class="stat big"><label>Net worth</label><b id="netWorth">$1,000.00</b></div>
     <div class="stat"><label>Cash</label><b id="cash">$1,000.00</b></div>
-    <div class="stat"><label>In positions</label><b id="holdings">$0.00</b></div>
+    <div class="stat holdStat"><label>In positions</label><b id="holdings">$0.00</b></div>
     <div class="stat"><label>Staff income</label><b id="rate">$0.00/s</b></div>
     <div class="stat"><label>Today's P&amp;L</label><b id="dayPnl">$0.00</b></div>
     <div class="stat stars" id="starStat" hidden><label>Stars</label><b id="starCount">★0</b></div>
@@ -291,7 +341,7 @@ footer button { background: none; border: 1px solid var(--line); border-radius: 
       <div class="foot hint"><span>Keys: <kbd>B</kbd> buy · <kbd>S</kbd> sell · <kbd>1</kbd>–<kbd>6</kbd> pick a stock · <kbd>M</kbd> mute</span></div>
     </div>
 
-    <div class="panel">
+    <div class="panel newsPanel">
       <h2>Newswire</h2>
       <ul id="newsList"></ul>
     </div>
@@ -332,6 +382,12 @@ footer button { background: none; border: 1px solid var(--line); border-radius: 
   <span>All companies are fictional and prices are simulated. Your game saves in this browser.</span>
   <button id="resetBtn">Reset everything</button>
 </footer>
+
+<nav class="mnav" aria-label="Sections">
+  <button data-view="trade" aria-pressed="true">📈<span>Trade</span></button>
+  <button data-view="news" aria-pressed="false">📰<span>News</span><i class="badge" id="newsBadge" hidden></i></button>
+  <button data-view="firm" aria-pressed="false">🏢<span>Firm</span><i class="badge" id="firmBadge" hidden></i></button>
+</nav>
 
 <div id="toasts" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><p id="mBody"></p><div class="mBtns" id="mBtns"></div></div></div>
@@ -600,6 +656,7 @@ function showNews(ev) {
   li.append(a, b);
   const list = $("newsList");
   list.prepend(li);
+  if (document.body.dataset.view !== "news") $("newsBadge").hidden = false;
   while (list.children.length > 30) list.lastChild.remove();
   if (ev.si >= 0) { const r = rows[ev.si].b; r.classList.remove("hit"); void r.offsetWidth; r.classList.add("hit"); }
   if (ev.breaking) {
@@ -1039,6 +1096,9 @@ function refresh() {
   const lt = $("tab-legacy"); let dot = lt.querySelector(".dotn");
   if (canLegacy && !dot) { dot = document.createElement("span"); dot.className = "dotn"; lt.appendChild(dot); }
   else if (!canLegacy && dot) dot.remove();
+  // phone tab bar: badge the Firm tab when something there is affordable
+  const canBuy = canLegacy || (used < seats && STAFF.some(s => S.cash >= staffCost(s))) || UPGRADES.some(u => !S.upg[u.id] && (!u.req || S.upg[u.req]) && S.cash >= u.cost) || (S.office + 1 < OFFICES.length && S.cash >= OFFICES[S.office + 1].cost);
+  $("firmBadge").hidden = !canBuy || document.body.dataset.view === "firm";
 
   // legend
   $("legend").innerHTML =
@@ -1230,6 +1290,12 @@ function start(hotData) {
   document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
   window.addEventListener("pagehide", save);
   document.addEventListener("pointerdown", () => SFX.init(), { passive: true });
+  document.querySelectorAll(".mnav button").forEach(b => b.addEventListener("click", () => {
+    document.body.dataset.view = b.dataset.view;
+    document.querySelectorAll(".mnav button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    if (b.dataset.view === "news") $("newsBadge").hidden = true;
+    SFX.play("click"); window.scrollTo(0, 0); refresh();
+  }));
   $("buyBtn").addEventListener("click", () => trade(1));
   $("sellBtn").addEventListener("click", () => trade(-1));
   $("muteBtn").addEventListener("click", () => { S.meta.muted = !S.meta.muted; SFX.init(); refresh(); save(); });
