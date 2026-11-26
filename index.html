@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ticker Tycoon</title>
-<meta name="description" content="A day-trading tycoon game. Trade fictional stocks on the news, hire a team, and grow from a basement desk to an island HQ.">
+<meta name="description" content="Build a trading tower floor by floor. Hire traders, ride the market news, and sell your tower for Stars.">
 <meta name="theme-color" content="#0a0e19">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0e19'/%3E%3Cpolyline points='4,24 11,16 17,20 28,7' fill='none' stroke='%23ffb547' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0e19'/%3E%3Crect x='10' y='5' width='12' height='23' fill='%23ffb547'/%3E%3Crect x='13' y='9' width='2' height='2' fill='%230a0e19'/%3E%3Crect x='17' y='9' width='2' height='2' fill='%230a0e19'/%3E%3Crect x='13' y='14' width='2' height='2' fill='%230a0e19'/%3E%3Crect x='17' y='14' width='2' height='2' fill='%230a0e19'/%3E%3Crect x='13' y='19' width='2' height='2' fill='%230a0e19'/%3E%3Crect x='17' y='19' width='2' height='2' fill='%230a0e19'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: a night-shift trading terminal. Ticker tape and stat strip on top; watchlist | chart + order ticket + newswire | empire rail. Stacks on phones. Deliberately single dark theme. */
+/* Layout: a cutaway trading tower against a sky that follows the market day. HUD strip on top; tower in the middle; side rail (boosts, news, legacy, trophies) on desktop, bottom tab bar on phones. Deliberately single dark theme. */
 :root {
   color-scheme: dark;
   --ink: #0a0e19;
@@ -25,9 +25,12 @@
   --up: #36d39c;
   --down: #ff6b6b;
   --star: #ffd86b;
-  --up-bg: rgba(54, 211, 156, 0.12);
-  --down-bg: rgba(255, 107, 107, 0.12);
-  --o0: #1a1d2b; --o1: #1d2333; --o2: #1c2a35; --o3: #222a44; --o4: #1d3040; --o5: #173a3a;
+  --wall: #2a3350;
+  --wall-2: #1b2238;
+  --glass: #0f1424;
+  --s-food: #e8a23a; --s-tech: #7c8cff; --s-space: #c084fc; --s-meme: #ff6fb5; --s-steel: #9aa7b8; --s-energy: #4fd1c5;
+  --sky1: #1b2a4a; --sky2: #0d1426;
+  --fh: 96px;
   --display: "Chakra Petch", "Arial Narrow", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -35,161 +38,149 @@
 * { box-sizing: border-box; }
 html { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--ink); }
 body {
-  margin: 0;
-  background: var(--ink);
-  color: var(--fg);
-  font-family: var(--body);
-  font-size: 14px;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 10px 28px;
-  overflow-x: hidden;
+  margin: 0; background: var(--ink); color: var(--fg); font-family: var(--body); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 28px; overflow-x: hidden;
 }
 [hidden] { display: none !important; }
-button { font: inherit; color: inherit; cursor: pointer; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .up { color: var(--up); } .down { color: var(--down); }
 
 /* Ticker tape */
-.tape { max-width: 1400px; margin: 0 auto 10px; overflow: hidden; border-block: 1px solid var(--line); padding-block: 5px; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.tape { max-width: 1200px; margin: 0 auto 10px; overflow: hidden; border-block: 1px solid var(--line); padding-block: 5px; mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
 .tapeInner { display: inline-flex; white-space: nowrap; animation: tape 45s linear infinite; }
 .tapeInner span { font-family: var(--mono); font-size: 12px; padding-right: 34px; color: var(--muted); }
 .tapeInner b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+.tapeInner em { font-style: normal; }
 @keyframes tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
-/* Top strip */
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; max-width: 1400px; margin: 0 auto; }
-.brand { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: 0.04em; line-height: 1; }
+/* HUD */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; max-width: 1200px; margin: 0 auto; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: 0.04em; line-height: 1; white-space: nowrap; }
 .brand span { color: var(--amber); }
 .brand small { display: block; font-size: 11px; font-weight: 500; letter-spacing: 0.1em; color: var(--muted); margin-top: 4px; }
 .stats { display: flex; flex-wrap: wrap; gap: 10px 26px; flex: 1; min-width: 0; }
 .stat label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .stat b { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; }
-.stat.big b { font-size: 24px; color: var(--amber); display: inline-block; transition: color 0.3s; }
-.stat.big b.flashUp { color: var(--up); text-shadow: 0 0 18px var(--up); }
-.stat.big b.flashDown { color: var(--down); text-shadow: 0 0 18px var(--down); }
+.stat.big b { font-size: 26px; color: var(--amber); display: inline-block; transition: transform 0.15s; }
+.stat.big b.bump { transform: scale(1.12); color: var(--up); }
 .stat.stars b { color: var(--star); }
 .side { display: flex; align-items: center; gap: 14px; }
-.clock { min-width: 140px; }
-.clock span { font-family: var(--display); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.mute { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); }
+.clock { min-width: 130px; }
+.clock span { font-family: var(--display); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.mute { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .bar { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 6px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--amber); transition: width 0.4s linear; }
-
-.goal { max-width: 1400px; margin: 12px auto 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+.goal { max-width: 1200px; margin: 12px auto 0; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
 .goal strong { font-family: var(--display); color: var(--amber); letter-spacing: 0.04em; }
 .goal .bar { flex: 1; min-width: 120px; margin-top: 0; }
 
-/* Main grid */
-.grid { max-width: 1400px; margin: 14px auto 0; display: grid; gap: 14px;
-  grid-template-columns: 250px minmax(0, 1fr) 340px; align-items: start; }
-.grid.shake { animation: shake 0.35s ease-in-out; }
-@keyframes shake { 0%,100% { transform: none; } 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(3px, 0); } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
-h2 { font-family: var(--display); font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 0 0 10px; }
-.center { display: grid; gap: 14px; min-width: 0; }
+/* Layout */
+.grid { max-width: 1200px; margin: 14px auto 0; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
 
-/* Watchlist */
-.wl { display: grid; gap: 4px; }
-.row { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 2px 8px; align-items: center;
-  width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 8px; transition: background 0.2s; }
-.row:hover { background: var(--panel-2); }
-.row.sel { background: var(--panel-2); border-color: var(--amber-dim); }
-.row.hit { animation: rowhit 0.9s ease-out; }
-@keyframes rowhit { from { background: var(--amber-dim); } }
-.row .tk { font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px; }
-.row .px { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
-.row .meta { font-size: 11px; color: var(--muted); }
-.row .chg { font-family: var(--mono); font-size: 12px; text-align: right; }
-.row svg { width: 100%; height: 22px; grid-column: 1 / -1; display: block; }
-.trend { font-size: 12px; font-weight: 700; }
-.held { font-size: 10px; font-family: var(--mono); padding: 1px 5px; border-radius: 4px; background: var(--amber-dim); color: var(--amber); }
-.held.short { background: var(--down-bg); color: var(--down); }
-
-/* Chart */
-.chartPanel { position: relative; overflow: hidden; }
-.chartHead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.chartHead .tk { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
-.chartHead .nm { color: var(--muted); font-size: 13px; }
-.chartHead b { font-family: var(--mono); font-size: 22px; font-variant-numeric: tabular-nums; }
-#chart { width: 100%; height: 300px; display: block; }
-.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 6px; }
-.legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 5px; }
-.breaking { position: absolute; left: 0; right: 0; top: 0; padding: 8px 12px; font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; font-size: 14px; color: var(--ink); background: var(--amber); animation: slide 0.35s ease-out; z-index: 2; }
-.breaking.bad { background: var(--down); }
-.breaking.good { background: var(--up); }
-@keyframes slide { from { transform: translateY(-100%); } to { transform: none; } }
-
-/* Ticket */
-.ticket { position: relative; display: grid; gap: 10px; }
-.posLine { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--muted); }
-.posLine b { color: var(--fg); font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
-.qty { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.qty span { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-right: 4px; }
-.qty button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font-family: var(--mono); font-size: 13px; }
-.qty button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.actions button { border: 0; border-radius: 8px; padding: 14px; font-family: var(--display); font-weight: 700; font-size: 18px; letter-spacing: 0.06em; color: var(--ink); transition: transform 0.08s, filter 0.15s; }
-.actions button:hover:not(:disabled) { filter: brightness(1.1); }
-.actions button:active { transform: scale(0.96); }
-.actions button small { display: block; font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0; opacity: 0.8; }
-.buy { background: var(--up); } .sell { background: var(--down); }
-.actions button:disabled { opacity: 0.35; cursor: not-allowed; }
-.foot { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-.streak { font-family: var(--mono); color: var(--amber); }
-.streak.hot { animation: pulse 1s ease-in-out infinite; }
+/* Sky + tower */
+.towerWrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--sky1), var(--sky2)); transition: background 2s; padding: 18px 12px 0; min-width: 0; }
+.skyline { position: absolute; left: 0; right: 0; bottom: 34px; height: 46%; pointer-events: none; opacity: 0.35;
+  background:
+    linear-gradient(var(--wall-2), var(--wall-2)) 4% 100% / 9% 55% no-repeat,
+    linear-gradient(var(--wall-2), var(--wall-2)) 14% 100% / 7% 80% no-repeat,
+    linear-gradient(var(--wall-2), var(--wall-2)) 82% 100% / 8% 70% no-repeat,
+    linear-gradient(var(--wall-2), var(--wall-2)) 92% 100% / 10% 45% no-repeat; }
+.sun { position: absolute; width: 46px; height: 46px; border-radius: 50%; top: 24px; right: 9%; background: var(--star); box-shadow: 0 0 40px var(--star); transition: opacity 2s, background 2s; }
+.towerWrap.night .sun { background: var(--fg); box-shadow: 0 0 24px var(--fg); opacity: 0.8; }
+.tower { position: relative; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; }
+.roof { position: relative; display: grid; justify-items: center; gap: 8px; padding: 14px 10px 12px; border: 6px solid var(--wall); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--wall-2); }
+.roof .crane { font-size: 30px; line-height: 1; animation: sway 3s ease-in-out infinite; transform-origin: bottom center; }
+@keyframes sway { 50% { transform: rotate(-4deg); } }
+.buildBtn { background: var(--amber); color: var(--ink); border: 0; border-radius: 8px; padding: 10px 16px; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; box-shadow: 0 4px 0 var(--amber-dim); transition: transform 0.08s, box-shadow 0.08s; }
+.buildBtn small { display: block; font-family: var(--mono); font-weight: 400; font-size: 12px; letter-spacing: 0; }
+.buildBtn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--amber-dim); }
+.buildBtn:disabled { background: var(--line); color: var(--muted); box-shadow: none; cursor: not-allowed; }
+.floors { display: flex; flex-direction: column; }
+.floor { --sc: var(--s-steel); position: relative; height: var(--fh); display: grid; grid-template-columns: 28px minmax(0, 1fr);
+  border-left: 6px solid var(--wall); border-right: 6px solid var(--wall); border-top: 3px solid var(--wall); }
+.shaft { background: repeating-linear-gradient(180deg, var(--glass) 0 6px, var(--wall-2) 6px 8px); border-right: 2px solid var(--wall); }
+.room { position: relative; display: grid; grid-template-rows: auto 1fr; gap: 6px; padding: 7px 8px 7px 10px; min-width: 0; text-align: left; border: 0; border-radius: 0; color: var(--fg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 20%, var(--glass)), color-mix(in srgb, var(--sc) 8%, var(--glass))); transition: background 0.4s; }
+.room:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 28%, var(--glass)), color-mix(in srgb, var(--sc) 12%, var(--glass))); }
+.floor.boom .room { box-shadow: inset 0 0 0 2px var(--up), inset 0 0 30px color-mix(in srgb, var(--up) 30%, transparent); }
+.floor.bust .room { box-shadow: inset 0 0 0 2px var(--down); filter: saturate(0.6); }
+.sign { display: flex; align-items: center; gap: 6px; font-size: 11px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.sign .fl { font-family: var(--display); font-weight: 700; font-size: 13px; color: var(--sc); letter-spacing: 0.04em; }
+.sign .nm { font-family: var(--display); letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
+.sign .lv { font-family: var(--mono); color: var(--muted); }
+.chip { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+.chip.good { background: color-mix(in srgb, var(--up) 22%, transparent); color: var(--up); }
+.chip.bad { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
+.chip.auto { background: var(--amber-dim); color: var(--amber); }
+.chip.can { background: var(--amber); color: var(--ink); font-weight: 600; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.55; } }
-.hint kbd { font-family: var(--mono); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
-@media (hover: none) { .hint { display: none; } }
-.floater { position: absolute; right: 20px; top: 40%; font-family: var(--mono); font-weight: 600; font-size: 22px; pointer-events: none; animation: rise 1.4s ease-out forwards; text-shadow: 0 2px 10px rgba(0,0,0,0.6); z-index: 3; }
-@keyframes rise { 0% { opacity: 0; transform: translateY(10px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-70px) scale(1); } }
+.deskRow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-width: 0; }
+.desks { display: flex; gap: 4px; align-items: flex-end; }
+.seat { width: 30px; height: 36px; display: grid; justify-items: center; align-items: end; position: relative; }
+.seat::after { content: ""; position: absolute; bottom: 0; left: 1px; right: 1px; height: 9px; border-radius: 2px; background: var(--wall); }
+.seat .p { font-size: 20px; line-height: 1; margin-bottom: 7px; animation: type 0.9s ease-in-out infinite; animation-delay: var(--d, 0s); position: relative; z-index: 1; }
+.floor.boom .seat .p { animation-duration: 0.35s; }
+.floor.bust .seat .p { animation: none; opacity: 0.75; }
+@keyframes type { 50% { transform: translateY(-3px); } }
+.seat.empty::before { content: ""; position: absolute; bottom: 9px; width: 14px; height: 2px; background: var(--line); }
+.coins { position: relative; min-width: 96px; background: var(--ink); border: 1px solid var(--amber-dim); border-radius: 8px; padding: 5px 9px; text-align: right; overflow: hidden; }
+.coins b { display: block; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--amber); position: relative; z-index: 1; }
+.coins small { display: block; font-family: var(--mono); font-size: 10px; color: var(--muted); position: relative; z-index: 1; }
+.coins i { position: absolute; left: 0; bottom: 0; top: 0; width: 0; background: color-mix(in srgb, var(--amber) 22%, transparent); transition: width 0.45s linear; }
+.coins.full { border-color: var(--amber); animation: wiggle 0.6s ease-in-out infinite; }
+@keyframes wiggle { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+.coins.auto { border-color: var(--line); cursor: default; }
+.coins.auto i { display: none; }
+.floor.new { animation: drop 0.55s cubic-bezier(.3,1.4,.5,1); }
+@keyframes drop { from { transform: translateY(-60px); opacity: 0; } }
+.lobby { height: 74px; display: grid; grid-template-columns: 28px 1fr; border: 6px solid var(--wall); border-bottom: 0; border-top-width: 3px; background: var(--wall-2); }
+.lobby .in { display: flex; align-items: flex-end; justify-content: center; gap: 18px; padding-bottom: 0; }
+.door { width: 54px; height: 50px; background: linear-gradient(90deg, var(--glass) 48%, var(--wall) 48% 52%, var(--glass) 52%); border: 3px solid var(--amber-dim); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.lobby .lbl { font-family: var(--display); font-size: 12px; letter-spacing: 0.15em; color: var(--amber); align-self: center; }
+.lobby .pl { font-size: 22px; align-self: flex-end; }
+.elevator { position: absolute; left: 6px; width: 28px; height: 40px; bottom: 0; background: var(--amber); border: 2px solid var(--amber-dim); border-radius: 3px; z-index: 3;
+  transition: bottom 1.4s cubic-bezier(.45,0,.3,1); box-shadow: 0 0 12px color-mix(in srgb, var(--amber) 50%, transparent); }
+.elevator::after { content: ""; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: var(--amber-dim); }
+.street { position: relative; height: 34px; margin: 0 -12px; background: var(--wall-2); border-top: 3px solid var(--line); overflow: hidden; }
+.walker { position: absolute; bottom: 4px; font-size: 18px; animation: walk linear infinite; }
+@keyframes walk { from { left: -30px; } to { left: 100%; } }
+.walker.back { animation-name: walkBack; transform: scaleX(-1); }
+@keyframes walkBack { from { left: 100%; } to { left: -30px; } }
+.breaking { position: fixed; z-index: 58; top: calc(8px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100vw - 32px));
+  padding: 10px 14px; border-radius: 10px; font-family: var(--display); font-weight: 700; letter-spacing: 0.04em; font-size: 14px; color: var(--ink); box-shadow: 0 10px 30px rgba(0,0,0,0.5); animation: slide 0.35s ease-out; pointer-events: none; }
+.breaking.good { background: var(--up); } .breaking.bad { background: var(--down); }
+@keyframes slide { from { transform: translate(-50%, -140%); } }
 
-/* Particles */
-.particle { position: fixed; pointer-events: none; z-index: 40; font-size: 16px; line-height: 1; animation: fly var(--t, 0.9s) cubic-bezier(.2,.7,.4,1) forwards; }
-.particle.dot { width: 8px; height: 8px; border-radius: 2px; }
-@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
-
-/* Hot tip */
-.tip { position: fixed; z-index: 35; background: var(--star); color: var(--ink); border: 0; border-radius: 999px; padding: 10px 16px; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; box-shadow: 0 0 0 4px rgba(255,216,107,0.25), 0 10px 30px rgba(0,0,0,0.5); animation: bob 1.6s ease-in-out infinite, tipIn 0.4s ease-out; }
-.tip small { display: block; font-family: var(--mono); font-weight: 400; font-size: 10px; letter-spacing: 0; }
-@keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
-@keyframes tipIn { from { transform: scale(0); } }
-
-/* News */
-#newsList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 210px; overflow-y: auto; }
-#newsList li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; font-size: 13px; padding: 6px 8px; border-radius: 6px; background: var(--panel-2); border-left: 3px solid var(--line); }
-#newsList li.good { border-left-color: var(--up); }
-#newsList li.bad { border-left-color: var(--down); }
-#newsList li .nt { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
-#newsList li .early { font-size: 10px; color: var(--amber); font-family: var(--mono); margin-left: 6px; }
-#newsList li.fresh { animation: flash 1.2s ease-out; }
-@keyframes flash { from { background: var(--amber-dim); } to { background: var(--panel-2); } }
-
-/* Empire rail */
-.scene { border-radius: 8px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--line); transition: background 0.6s; }
-.scene .sn { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin-bottom: 8px; }
-.scene .sn b { font-family: var(--display); font-size: 15px; letter-spacing: 0.04em; }
-.desks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.desk { aspect-ratio: 1; max-width: 100%; border-radius: 4px; background: rgba(255,255,255,0.04); display: grid; place-items: center; font-size: 16px; line-height: 1; }
-.desk.pop { animation: pop 0.4s ease-out; }
-@keyframes pop { 0% { transform: scale(2); } 60% { transform: scale(0.9); } 100% { transform: scale(1); } }
-.tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
-.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 7px; font-family: var(--display); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); position: relative; }
+/* Rail */
+.rail { position: sticky; top: 10px; max-height: calc(100vh - 20px); overflow-y: auto; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+.tabs { display: flex; gap: 2px; margin-bottom: 10px; border-bottom: 1px solid var(--line); }
+.tabs button { position: relative; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 8px; font-family: var(--display); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
 .tabs button[aria-selected="true"] { color: var(--amber); border-bottom-color: var(--amber); }
-.tabs button .dotn { position: absolute; top: 4px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--star); }
+.dotn { position: absolute; top: 4px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--star); }
 .list { display: grid; gap: 8px; }
-.item { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 10px; align-items: center; padding: 8px; border-radius: 8px; background: var(--panel-2); }
-.item .ic { font-size: 20px; text-align: center; }
+.item { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 9px; border-radius: 8px; background: var(--panel-2); }
+.item .ic { font-size: 20px; text-align: center; grid-row: 1 / span 2; }
 .item .t { font-weight: 600; font-size: 13px; }
 .item .d { font-size: 12px; color: var(--muted); grid-column: 2; }
-.item .buyit { grid-row: 1 / span 2; grid-column: 3; background: var(--ink); border: 1px solid var(--amber-dim); color: var(--amber); border-radius: 6px; padding: 7px 10px; font-family: var(--mono); font-size: 12px; min-width: 84px; transition: transform 0.08s; }
+.item .buyit { grid-row: 1 / span 2; grid-column: 3; background: var(--ink); border: 1px solid var(--amber-dim); color: var(--amber); border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 12px; min-width: 88px; transition: transform 0.08s; }
 .item .buyit:active:not(:disabled) { transform: scale(0.94); }
 .item .buyit:disabled { color: var(--muted); border-color: var(--line); cursor: not-allowed; }
-.item.owned { opacity: 0.55; }
-.item.locked { opacity: 0.4; }
+.item.owned { opacity: 0.55; } .item.locked { opacity: 0.4; }
 .cnt { font-family: var(--mono); font-size: 11px; color: var(--amber); margin-left: 6px; }
+#newsList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#newsList li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; font-size: 13px; padding: 7px 8px; border-radius: 6px; background: var(--panel-2); border-left: 3px solid var(--line); }
+#newsList li.good { border-left-color: var(--up); } #newsList li.bad { border-left-color: var(--down); }
+#newsList li .nt { font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
+#newsList li .fx { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+#newsList li.fresh { animation: flash 1.2s ease-out; }
+@keyframes flash { from { background: var(--amber-dim); } }
+.hint { font-size: 12px; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
 .legacyCard { background: linear-gradient(160deg, var(--panel-2), var(--ink)); border: 1px solid var(--amber-dim); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
 .legacyCard .lt { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .legacyCard .lt b { font-family: var(--display); font-size: 16px; letter-spacing: 0.04em; }
@@ -197,113 +188,118 @@ h2 { font-family: var(--display); font-size: 13px; font-weight: 500; text-transf
 .legacyCard p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 .bigbtn { background: var(--star); color: var(--ink); border: 0; border-radius: 8px; padding: 11px; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; }
 .bigbtn:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
-.sub { font-family: var(--display); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 6px 0 0; font-weight: 500; }
+.sub { font-family: var(--display); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin: 8px 0 0; font-weight: 500; }
 .statsGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .statsGrid div { background: var(--panel-2); border-radius: 8px; padding: 8px; }
 .statsGrid label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .statsGrid b { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
 .ach { display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; align-items: center; padding: 8px; border-radius: 8px; background: var(--panel-2); }
 .ach .ic { font-size: 18px; text-align: center; grid-row: 1 / span 2; }
-.ach .t { font-weight: 600; font-size: 13px; }
-.ach .d { font-size: 12px; color: var(--muted); }
-.ach.locked { opacity: 0.4; }
-.ach.locked .ic { filter: grayscale(1); }
+.ach .t { font-weight: 600; font-size: 13px; } .ach .d { font-size: 12px; color: var(--muted); }
+.ach.locked { opacity: 0.4; } .ach.locked .ic { filter: grayscale(1); }
+.resetBtn { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+
+/* Sheet (floor details, build picker) */
+.sheetWrap { position: fixed; inset: 0; z-index: 55; background: rgba(5, 8, 15, 0.6); display: grid; align-items: end; justify-items: center; }
+.sheet { width: 100%; max-width: 480px; background: var(--panel); border: 1px solid var(--line); border-bottom: 0; border-radius: 16px 16px 0 0;
+  padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: up 0.25s ease-out; max-height: 85vh; overflow-y: auto; }
+@keyframes up { from { transform: translateY(100%); } }
+.sheetHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+.sheetHead b { font-family: var(--display); font-size: 18px; letter-spacing: 0.04em; }
+.sheetHead button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; }
+.sheetSub { font-size: 12px; color: var(--muted); margin-bottom: 12px; font-family: var(--mono); }
+.sectorBtn { display: grid; grid-template-columns: 10px 1fr auto; gap: 2px 12px; align-items: center; width: 100%; text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.sectorBtn:hover { border-color: var(--amber-dim); }
+.sectorBtn .sw { grid-row: 1 / span 2; width: 10px; height: 100%; min-height: 34px; border-radius: 3px; }
+.sectorBtn b { font-family: var(--display); letter-spacing: 0.04em; }
+.sectorBtn .d { font-size: 12px; color: var(--muted); grid-column: 2; }
+.sectorBtn .mood { grid-row: 1 / span 2; grid-column: 3; font-family: var(--mono); font-size: 11px; }
+
+/* Particles, floaters, tips */
+.particle { position: fixed; pointer-events: none; z-index: 70; font-size: 16px; line-height: 1; animation: fly var(--t, 0.9s) cubic-bezier(.4,0,.6,1) forwards; }
+.particle.dot { width: 8px; height: 8px; border-radius: 2px; }
+.particle.home { animation-timing-function: cubic-bezier(.5,-0.4,.7,.6); }
+@keyframes fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: var(--o, 0); } }
+.floater { position: fixed; z-index: 65; pointer-events: none; font-family: var(--mono); font-weight: 600; font-size: 18px; color: var(--amber); text-shadow: 0 2px 10px rgba(0,0,0,0.7); animation: rise 1.2s ease-out forwards; }
+@keyframes rise { 0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -54px); } }
+.tip { position: fixed; z-index: 35; background: var(--star); color: var(--ink); border: 0; border-radius: 999px; padding: 10px 16px; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; box-shadow: 0 0 0 4px rgba(255,216,107,0.25), 0 10px 30px rgba(0,0,0,0.5); animation: bob 1.6s ease-in-out infinite, pop 0.4s ease-out; }
+.tip small { display: block; font-family: var(--mono); font-weight: 400; font-size: 10px; letter-spacing: 0; }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-3deg); } }
+@keyframes pop { from { transform: scale(0); } }
+.shake { animation: shake 0.35s ease-in-out; }
+@keyframes shake { 0%,100% { transform: none; } 25% { transform: translate(-4px, 2px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, 1px); } }
 
 /* Toasts + modal */
-#toasts { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; z-index: 50; max-width: min(340px, calc(100vw - 32px)); }
+#toasts { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; z-index: 60; max-width: min(340px, calc(100vw - 32px)); pointer-events: none; }
 .toast { background: var(--panel-2); border: 1px solid var(--amber-dim); border-radius: 8px; padding: 10px 14px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: tin 0.3s ease-out; }
 .toast b { font-family: var(--display); color: var(--amber); letter-spacing: 0.04em; display: block; font-size: 14px; }
-@keyframes tin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.modal { position: fixed; inset: 0; background: rgba(5, 8, 15, 0.78); display: grid; place-items: center; z-index: 60; padding: 16px; }
-.modal .box { background: var(--panel); border: 1px solid var(--amber-dim); border-radius: 12px; padding: 22px; max-width: 400px; width: 100%; text-align: center; animation: tipIn 0.25s ease-out; }
-.modal h3 { font-family: var(--display); font-size: 20px; margin: 0 0 8px; color: var(--amber); text-wrap: balance; }
-.modal p { color: var(--muted); margin: 0 0 16px; line-height: 1.55; white-space: pre-line; text-align: left; }
+@keyframes tin { from { opacity: 0; transform: translateY(10px); } }
+.modal { position: fixed; inset: 0; background: rgba(5, 8, 15, 0.8); display: grid; place-items: center; z-index: 80; padding: 16px; }
+.modal .box { background: var(--panel); border: 1px solid var(--amber-dim); border-radius: 12px; padding: 22px; max-width: 420px; width: 100%; animation: pop 0.25s ease-out; max-height: 88vh; overflow-y: auto; }
+.modal h3 { font-family: var(--display); font-size: 20px; margin: 0 0 8px; color: var(--amber); text-align: center; text-wrap: balance; }
+.modal p { color: var(--muted); margin: 0 0 16px; line-height: 1.55; white-space: pre-line; }
 .mBtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .mBtns button { border-radius: 8px; padding: 10px 22px; font-family: var(--display); font-weight: 700; letter-spacing: 0.05em; }
 .mBtns .primary { background: var(--amber); color: var(--ink); border: 0; }
 .mBtns .ghost { background: none; color: var(--muted); border: 1px solid var(--line); }
-footer { max-width: 1400px; margin: 18px auto 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
-footer button { background: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--muted); }
+footer { max-width: 1200px; margin: 18px auto 0; font-size: 12px; color: var(--muted); }
 
-@media (max-width: 1080px) {
-  .grid { grid-template-columns: minmax(0, 1fr) 330px; }
-  .watch { grid-column: 1 / -1; }
-  .wl { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-}
 .mnav { display: none; }
+@media (max-width: 860px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .rail { position: static; max-height: none; }
+}
 @media (max-width: 760px) {
-  body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  .tape { margin-bottom: 8px; }
-  /* compact header: brand + clock on one row, stats in a tight grid */
+  body { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
-  .brand { font-size: 19px; grid-row: 1; grid-column: 1; white-space: nowrap; }
+  .brand { font-size: 19px; grid-row: 1; grid-column: 1; }
   .brand small { display: none; }
-  .holdStat { display: none; }
   .side { grid-row: 1; grid-column: 2; gap: 8px; }
   .clock { min-width: 0; width: 84px; }
-  .clock span { font-size: 10px; white-space: nowrap; }
-  .mute { padding: 5px 7px; font-size: 11px; white-space: nowrap; }
+  .clock span { font-size: 10px; }
+  .mute { padding: 5px 7px; font-size: 11px; }
   .stats { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 12px; }
   .stat.big { grid-column: 1 / -1; }
-  .stat.big b { font-size: 26px; }
+  .stat b { font-size: 14px; } .stat label { font-size: 10px; }
   .stat.stars { grid-column: 1 / -1; }
-  .stat b { font-size: 14px; }
-  .stat label { font-size: 10px; }
   .goal { margin-top: 10px; padding: 7px 10px; font-size: 12px; gap: 6px 10px; }
-  .grid { grid-template-columns: minmax(0, 1fr); margin-top: 10px; gap: 10px; }
-  .panel { padding: 10px; }
-  /* watchlist becomes a swipeable strip */
-  .watch h2 { display: none; }
-  .wl { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
-  .wl::-webkit-scrollbar { display: none; }
-  .row { flex: 0 0 138px; scroll-snap-align: start; padding: 6px 8px; background: var(--panel-2); }
-  .row .meta { display: none; }
-  .row svg { height: 18px; }
-  #chart { height: 180px; }
-  .chartHead .tk, .chartHead b { font-size: 18px; }
-  /* Buy/Sell stay pinned above the tab bar on the Trade screen */
-  body[data-view="trade"] { padding-bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
-  body[data-view="trade"] .actions { position: fixed; left: 0; right: 0; bottom: calc(62px + env(safe-area-inset-bottom, 0px)); z-index: 44;
-    background: var(--ink); border-top: 1px solid var(--line); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
-  .actions button { padding: 11px 10px; font-size: 17px; }
-  body[data-view="trade"] #toasts { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
-  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs button { flex: 0 0 auto; }
-  #newsList { max-height: none; }
-  .modal .box { max-height: 88vh; overflow-y: auto; }
-  #toasts { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; max-width: none; }
-  /* bottom tab bar switches between three screens */
-  .mnav { display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-    background: var(--panel); border-top: 1px solid var(--line);
-    padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
-  .mnav button { position: relative; background: none; border: 0; border-radius: 10px; padding: 6px 4px; display: grid; justify-items: center; gap: 2px; font-size: 20px; line-height: 1; }
-  .mnav button span { font-family: var(--display); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .grid { margin-top: 10px; }
+  .towerWrap { margin: 0 -8px; padding-inline: 6px; border-radius: 12px; }
+  .street { margin: 0 -6px; }
+  .coins { min-width: 84px; }
+  .seat { width: 26px; } .seat .p { font-size: 18px; }
+  .tabs { display: none; }
+  #toasts { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); left: 16px; right: 16px; max-width: none; }
+  body[data-view="tower"] .rail { display: none; }
+  body:not([data-view="tower"]) .towerWrap { display: none; }
+  .mnav { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; background: var(--panel); border-top: 1px solid var(--line);
+    padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+  .mnav button { position: relative; background: none; border: 0; border-radius: 10px; padding: 6px 2px; display: grid; justify-items: center; gap: 3px; font-size: 19px; line-height: 1; }
+  .mnav button span { font-family: var(--display); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   .mnav button[aria-pressed="true"] { background: var(--panel-2); }
   .mnav button[aria-pressed="true"] span { color: var(--amber); }
-  .mnav .badge { position: absolute; top: 4px; right: calc(50% - 20px); min-width: 8px; height: 8px; border-radius: 4px; background: var(--star); }
-  body[data-view="trade"] .newsPanel, body[data-view="trade"] .empire, body[data-view="trade"] footer { display: none; }
-  body[data-view="news"] .watch, body[data-view="news"] .chartPanel, body[data-view="news"] .ticket, body[data-view="news"] .empire, body[data-view="news"] footer { display: none; }
-  body[data-view="firm"] .watch, body[data-view="firm"] .center { display: none; }
+  .mnav .badge { position: absolute; top: 4px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 4px; background: var(--star); }
 }
-button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (max-width: 380px) {
+  .seat { width: 22px; } .seat .p { font-size: 16px; }
+  .sign .lv { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 </style>
 </head>
-<body data-view="trade">
+<body data-view="tower">
 
 <div class="tape" aria-hidden="true"><div class="tapeInner" id="tape"></div></div>
 
 <header class="top">
-  <div class="brand">TICKER <span>TYCOON</span><small id="firmLabel">FIRM #1</small></div>
+  <div class="brand">TICKER <span>TYCOON</span><small id="firmLabel">TOWER #1</small></div>
   <div class="stats">
-    <div class="stat big"><label>Net worth</label><b id="netWorth">$1,000.00</b></div>
-    <div class="stat"><label>Cash</label><b id="cash">$1,000.00</b></div>
-    <div class="stat holdStat"><label>In positions</label><b id="holdings">$0.00</b></div>
-    <div class="stat"><label>Staff income</label><b id="rate">$0.00/s</b></div>
-    <div class="stat"><label>Today's P&amp;L</label><b id="dayPnl">$0.00</b></div>
+    <div class="stat big"><label>Cash</label><b id="cash">$0.00</b></div>
+    <div class="stat"><label>Income</label><b id="rate">$0/s</b></div>
+    <div class="stat"><label>Earned</label><b id="earned">$0</b></div>
+    <div class="stat"><label>Floors</label><b id="floorCount">1</b></div>
     <div class="stat stars" id="starStat" hidden><label>Stars</label><b id="starCount">★0</b></div>
   </div>
   <div class="side">
@@ -312,521 +308,479 @@ button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   </div>
 </header>
 
-<div class="goal"><strong>NEXT GOAL</strong><span id="goalText">Reach $5K net worth</span><div class="bar"><i id="goalFill"></i></div></div>
+<div class="goal"><strong>NEXT GOAL</strong><span id="goalText"></span><div class="bar"><i id="goalFill"></i></div></div>
 
-<main class="grid" id="grid">
-  <section class="panel watch" aria-label="Watchlist">
-    <h2>Watchlist</h2>
-    <div class="wl" id="watchlist"></div>
+<main class="grid">
+  <section class="towerWrap" id="towerWrap" aria-label="Your tower">
+    <div class="sun" aria-hidden="true"></div>
+    <div class="skyline" aria-hidden="true"></div>
+    <div id="breakingSlot"></div>
+    <div class="tower" id="tower">
+      <div class="roof" id="roof">
+        <div class="crane" aria-hidden="true">🏗️</div>
+        <button class="buildBtn" id="buildBtn">BUILD FLOOR 2<small>$300</small></button>
+      </div>
+      <div class="floors" id="floors"></div>
+      <div class="lobby"><div class="shaft"></div><div class="in"><span class="pl" aria-hidden="true">💂</span><div class="door" aria-hidden="true"></div><span class="lbl">LOBBY</span></div></div>
+      <div class="elevator" id="elevator" aria-hidden="true"></div>
+    </div>
+    <div class="street" aria-hidden="true">
+      <span class="walker" style="animation-duration:14s">🚶</span>
+      <span class="walker back" style="animation-duration:19s;animation-delay:-6s">🧍‍♀️</span>
+      <span class="walker" style="animation-duration:23s;animation-delay:-11s">🚕</span>
+    </div>
   </section>
 
-  <section class="center">
-    <div class="panel chartPanel" id="chartPanel">
-      <div class="chartHead">
-        <div><span class="tk" id="selTicker">NOODL</span> <span class="nm" id="selName">Noodle Dynamics</span></div>
-        <div><b id="selPrice">$42.00</b> <span class="num" id="selChg">+0.00%</span></div>
-      </div>
-      <canvas id="chart" aria-label="Price chart"></canvas>
-      <div class="legend" id="legend"></div>
+  <aside class="rail panel" id="rail" aria-label="Menu">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="boosts" id="tab-boosts" aria-selected="true">Boosts</button>
+      <button role="tab" data-tab="news" id="tab-news" aria-selected="false">News</button>
+      <button role="tab" data-tab="legacy" id="tab-legacy" aria-selected="false">Legacy</button>
+      <button role="tab" data-tab="trophies" id="tab-trophies" aria-selected="false">Trophies</button>
     </div>
-
-    <div class="panel ticket" id="ticket">
-      <div class="posLine" id="posLine"></div>
-      <div class="qty" role="group" aria-label="Order size" id="qtyGroup"><span>Size</span></div>
-      <div class="actions">
-        <button class="buy" id="buyBtn">BUY<small id="buySub">10 sh</small></button>
-        <button class="sell" id="sellBtn">SELL<small id="sellSub">10 sh</small></button>
-      </div>
-      <div class="foot"><span id="feeLine"></span><span class="streak" id="streakLine"></span></div>
-      <div class="foot hint"><span>Keys: <kbd>B</kbd> buy · <kbd>S</kbd> sell · <kbd>1</kbd>–<kbd>6</kbd> pick a stock · <kbd>M</kbd> mute</span></div>
+    <div id="pane-boosts">
+      <p class="hint">One-time upgrades for this tower.</p>
+      <div class="list" id="upgList"></div>
     </div>
-
-    <div class="panel newsPanel">
-      <h2>Newswire</h2>
+    <div id="pane-news" hidden>
+      <p class="hint">Good news makes that sector's floors boom. Bad news slows them down. Market-wide news hits every floor.</p>
       <ul id="newsList"></ul>
     </div>
-  </section>
-
-  <aside class="panel empire" aria-label="Your firm">
-    <div class="scene" id="scene">
-      <div class="sn"><b id="officeName">Parents' Basement</b><span class="num" id="seatCount">0 / 8 seats</span></div>
-      <div class="desks" id="desks"></div>
-    </div>
-    <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="staff" id="tab-staff">Staff</button>
-      <button role="tab" aria-selected="false" data-tab="upg" id="tab-upg">Upgrades</button>
-      <button role="tab" aria-selected="false" data-tab="office" id="tab-office">Office</button>
-      <button role="tab" aria-selected="false" data-tab="legacy" id="tab-legacy">Legacy</button>
-      <button role="tab" aria-selected="false" data-tab="trophies" id="tab-trophies">Trophies</button>
-    </div>
-    <div class="list" id="pane-staff"></div>
-    <div class="list" id="pane-upg" hidden></div>
-    <div class="list" id="pane-office" hidden></div>
-    <div class="list" id="pane-legacy" hidden>
+    <div id="pane-legacy" hidden>
       <div class="legacyCard">
-        <div class="lt"><b>Sell your firm</b><span id="starsNow">★0</span></div>
+        <div class="lt"><b>Sell your tower</b><span id="starsNow">★0</span></div>
         <p id="legacyText"></p>
-        <button class="bigbtn" id="sellFirmBtn">Unlocks at $1M</button>
+        <button class="bigbtn" id="sellBtn">Unlocks at $1M earned</button>
       </div>
       <h3 class="sub">Legacy perks · spend Stars</h3>
       <div class="list" id="perkList"></div>
     </div>
-    <div class="list" id="pane-trophies" hidden>
+    <div id="pane-trophies" hidden>
       <div class="statsGrid" id="statsGrid"></div>
-      <div class="list" id="achList"></div>
+      <div class="list" id="achList" style="margin-top:8px"></div>
+      <button class="resetBtn" id="resetBtn">Reset everything</button>
     </div>
   </aside>
 </main>
 
-<footer>
-  <span>All companies are fictional and prices are simulated. Your game saves in this browser.</span>
-  <button id="resetBtn">Reset everything</button>
-</footer>
+<footer>All companies are fictional and the market is simulated. Your game saves in this browser.</footer>
 
 <nav class="mnav" aria-label="Sections">
-  <button data-view="trade" aria-pressed="true">📈<span>Trade</span></button>
-  <button data-view="news" aria-pressed="false">📰<span>News</span><i class="badge" id="newsBadge" hidden></i></button>
-  <button data-view="firm" aria-pressed="false">🏢<span>Firm</span><i class="badge" id="firmBadge" hidden></i></button>
+  <button data-view="tower" aria-pressed="true">🏢<span>Tower</span></button>
+  <button data-view="boosts" aria-pressed="false">⚡<span>Boosts</span><i class="badge" id="b-boosts" hidden></i></button>
+  <button data-view="news" aria-pressed="false">📰<span>News</span><i class="badge" id="b-news" hidden></i></button>
+  <button data-view="legacy" aria-pressed="false">⭐<span>Legacy</span><i class="badge" id="b-legacy" hidden></i></button>
+  <button data-view="trophies" aria-pressed="false">🏆<span>Trophies</span></button>
 </nav>
 
+<div class="sheetWrap" id="sheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheetHead"><b id="sheetTitle"></b><button id="sheetClose" aria-label="Close">✕</button></div>
+  <div class="sheetSub" id="sheetSub"></div>
+  <div class="list" id="sheetBody"></div>
+</div></div>
 <div id="toasts" aria-live="polite"></div>
 <div class="modal" id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><p id="mBody"></p><div class="mBtns" id="mBtns"></div></div></div>
 
 <script>
 (() => {
 "use strict";
-const TICK_MS = 500, DAY_TICKS = 120, HIST = 160, SAVE_KEY = "ticker-tycoon-v2";
+const TICK = 0.5, TICK_MS = 500, DAY_TICKS = 120, SAVE_KEY = "ticker-tycoon-tower-v1", MAX_FLOORS = 25, SEATS = 5;
 
-const STOCKS = [
-  { t: "NOODL", n: "Noodle Dynamics", p0: 42, vol: 0.012, beta: 1.0 },
-  { t: "MEOW",  n: "Whisker Labs",    p0: 18, vol: 0.02,  beta: 1.2 },
-  { t: "ROCKT", n: "Rocketry Co",     p0: 120, vol: 0.016, beta: 1.3 },
-  { t: "BLOOP", n: "Bloop Beverages", p0: 7.5, vol: 0.03, beta: 1.6 },
-  { t: "STEEL", n: "Big Steel",       p0: 75, vol: 0.007, beta: 0.6 },
-  { t: "ZAPP",  n: "Zapp Energy",     p0: 55, vol: 0.014, beta: 1.1 },
+const SECTORS = [
+  { id: "food",   t: "NOODL", n: "Food Desk",     co: "Noodle Dynamics", v: "--s-food",   str: 0.8, mood: "Steady",  d: "Noodles and snacks. Mild booms, mild slumps." },
+  { id: "tech",   t: "MEOW",  n: "Tech Desk",     co: "Whisker Labs",    v: "--s-tech",   str: 1.0, mood: "Normal",  d: "Apps for cats. Regular swings." },
+  { id: "space",  t: "ROCKT", n: "Space Desk",    co: "Rocketry Co",     v: "--s-space",  str: 1.15, mood: "Bouncy", d: "Rockets. Big launches, big crashes." },
+  { id: "meme",   t: "BLOOP", n: "Meme Desk",     co: "Bloop Beverages", v: "--s-meme",   str: 1.5, mood: "Wild",    d: "Viral soda. Huge booms, brutal busts." },
+  { id: "steel",  t: "STEEL", n: "Industry Desk", co: "Big Steel",       v: "--s-steel",  str: 0.5, mood: "Calm",    d: "Boring and reliable. News barely moves it." },
+  { id: "energy", t: "ZAPP",  n: "Energy Desk",   co: "Zapp Energy",     v: "--s-energy", str: 0.9, mood: "Normal",  d: "Batteries and power grids." },
 ];
 const NEWS = {
-  NOODL: { up: ["Noodle Dynamics signs deal with every college dorm in the country", "NOODL unveils a self-stirring cup", "Noodle Dynamics sales jump after a cooking show shout-out"],
-           down: ["Noodle Dynamics recalls 2 million spicy cups", "NOODL CEO photographed eating a sandwich", "Noodle shortage hits NOODL factories"] },
-  MEOW:  { up: ["Whisker Labs translator lets cats leave product reviews", "MEOW app tops the download charts", "Whisker Labs raises prices and nobody leaves"],
-           down: ["Whisker Labs servers knocked off a table by a cat", "Regulators probe MEOW over excessive purring", "MEOW app update deletes everyone's cat photos"] },
-  ROCKT: { up: ["Rocketry Co lands a booster on a moving pizza truck", "ROCKT wins moon delivery contract", "Rocketry Co launch goes perfectly, crowd cheers"],
-           down: ["Rocketry Co test rocket ends up in a lake", "ROCKT delays launch again, cites bad vibes", "Rocketry Co loses satellite contract"] },
-  BLOOP: { up: ["BLOOP soda goes viral, stock forums lose their minds", "Streamer chugs 40 BLOOPs live, sales explode", "BLOOP announces limited Glow-in-the-Dark flavor"],
-           down: ["BLOOP flavor Pickle Surprise flops", "Forum hype for BLOOP fizzles out", "BLOOP cans found to be 30% air"] },
-  STEEL: { up: ["Big Steel beats earnings by a sensible amount", "STEEL lands a bridge contract", "Big Steel raises dividend"],
-           down: ["Big Steel misses earnings slightly", "STEEL plant closes for maintenance", "Big Steel loses a shipping contract"] },
-  ZAPP:  { up: ["Zapp Energy battery charges in 9 seconds", "ZAPP wins city power grid deal", "Zapp Energy stations open nationwide"],
-           down: ["Zapp Energy battery spotted smoking", "ZAPP loses grid deal to a hamster-wheel startup", "Zapp Energy factory floods"] },
+  food:   { up: ["Noodle Dynamics signs deal with every college dorm in the country", "NOODL unveils a self-stirring cup", "Cooking show shout-out sends noodle sales soaring"],
+            down: ["Noodle Dynamics recalls 2 million spicy cups", "NOODL CEO photographed eating a sandwich", "Noodle shortage hits NOODL factories"] },
+  tech:   { up: ["Whisker Labs translator lets cats leave product reviews", "MEOW app tops the download charts", "Whisker Labs raises prices and nobody leaves"],
+            down: ["Whisker Labs servers knocked off a table by a cat", "Regulators probe MEOW over excessive purring", "MEOW update deletes everyone's cat photos"] },
+  space:  { up: ["Rocketry Co lands a booster on a moving pizza truck", "ROCKT wins moon delivery contract", "Rocketry launch goes perfectly, crowd cheers"],
+            down: ["Rocketry Co test rocket ends up in a lake", "ROCKT delays launch again, cites bad vibes", "Rocketry Co loses satellite contract"] },
+  meme:   { up: ["BLOOP soda goes viral, stock forums lose their minds", "Streamer chugs 40 BLOOPs live, sales explode", "BLOOP launches Glow-in-the-Dark flavor"],
+            down: ["BLOOP flavor Pickle Surprise flops", "Forum hype for BLOOP fizzles out", "BLOOP cans found to be 30% air"] },
+  steel:  { up: ["Big Steel beats earnings by a sensible amount", "STEEL lands a bridge contract", "Big Steel raises its dividend"],
+            down: ["Big Steel misses earnings slightly", "STEEL plant closes for maintenance", "Big Steel loses a shipping contract"] },
+  energy: { up: ["Zapp Energy battery charges in 9 seconds", "ZAPP wins city power grid deal", "Zapp charging stations open nationwide"],
+            down: ["Zapp Energy battery spotted smoking", "ZAPP loses grid deal to a hamster-wheel startup", "Zapp Energy factory floods"] },
 };
 const MARKET_NEWS = {
-  up: ["Central bank cuts rates, whole market rallies", "Jobs report crushes expectations, everything is green", "Inflation cools faster than expected"],
-  down: ["Recession fears hit every sector", "Market-wide sell-off as bond yields spike", "Surprise rate hike rattles the whole market"],
+  up: ["Central bank cuts rates, the whole market rallies", "Jobs report crushes expectations", "Inflation cools faster than expected"],
+  down: ["Recession fears hit every sector", "Market-wide sell-off as bond yields spike", "Surprise rate hike rattles the market"],
 };
-const STAFF = [
-  { id: "intern",  n: "Intern",      e: "🧑‍🎓", cost: 40,    inc: 1,     d: "Fetches coffee. Occasionally makes a good trade." },
-  { id: "analyst", n: "Analyst",     e: "🧑‍💼", cost: 500,   inc: 8,     d: "Reads earnings reports so you don't have to." },
-  { id: "quant",   n: "Quant",       e: "🤓",  cost: 6000,  inc: 60,    d: "Turns math into money, most days." },
-  { id: "algo",    n: "Algo Server", e: "🖥️",  cost: 75000, inc: 450,   d: "Trades a thousand times a second. Never sleeps." },
-  { id: "desk",    n: "Hedge Desk",  e: "🎩",  cost: 1e6,   inc: 4000,  d: "A whole team in matching vests." },
-  { id: "aifund",  n: "AI Fund",     e: "🤖",  cost: 1.5e7, inc: 40000, d: "Nobody knows how it works. It works." },
-];
-const STAFF_GROWTH = 1.14;
-const OFFICES = [
-  { n: "Parents' Basement", e: "🛋", seats: 8,   mult: 1,   cost: 0 },
-  { n: "Studio Apartment",  e: "🏠", seats: 18,  mult: 1.5, cost: 5000 },
-  { n: "Coworking Loft",    e: "🏢", seats: 35,  mult: 2,   cost: 60000 },
-  { n: "Downtown Floor",    e: "🏙", seats: 70,  mult: 3,   cost: 800000 },
-  { n: "Glass Tower",       e: "🌆", seats: 140, mult: 5,   cost: 1.2e7 },
-  { n: "Private Island HQ", e: "🏝", seats: 300, mult: 10,  cost: 2.5e8 },
-];
+const PEOPLE = ["🧑‍💼", "👩‍💼", "👨‍💼", "🧑‍💻", "👩‍💻", "👨‍💻", "🤓", "🧔"];
 const UPGRADES = [
-  { id: "monitor",  e: "🖥", n: "Second Monitor",        cost: 300,    d: "Adds a 20-tick moving average to the chart." },
-  { id: "discount", e: "🏷", n: "Discount Broker",       cost: 1500,   d: "Trading fees drop from 0.5% to 0.2%." },
-  { id: "wire",     e: "📡", n: "News Wire",             cost: 4000,   d: "See headlines 3 seconds before prices react." },
-  { id: "coffee",   e: "☕", n: "Espresso Machine",      cost: 7500,   d: "Staff earn 50% more." },
-  { id: "scanner",  e: "🔭", n: "Trend Scanner",         cost: 20000,  d: "Watchlist arrows hint at each stock's direction. Right about 4 times in 5." },
-  { id: "short",    e: "🐻", n: "Short-Selling License", cost: 50000,  d: "Sell shares you don't own and profit when prices fall." },
-  { id: "zerofee",  e: "🆓", n: "Zero-Fee Account",      cost: 150000, d: "No more trading fees.", req: "discount" },
-  { id: "bonus",    e: "💰", n: "Bonus Pool",            cost: 750000, d: "Staff earn twice as much." },
-  { id: "fiber",    e: "⚡", n: "Low-Latency Line",      cost: 4e6,    d: "Headlines arrive 6 seconds early.", req: "wire" },
-  { id: "ai",       e: "🧠", n: "Sentiment AI",          cost: 5e7,    d: "Trend Scanner is right 19 times in 20.", req: "scanner" },
+  { id: "coffee",   e: "☕", n: "Espresso Machine",   cost: 500,    d: "Every trader earns 50% more." },
+  { id: "vault",    e: "🗄", n: "Bigger Vaults",      cost: 2500,   d: "Floors hold 2 minutes of money instead of 30 seconds." },
+  { id: "terminal", e: "📟", n: "News Terminal",      cost: 12000,  d: "Booms last 50% longer." },
+  { id: "hedge",    e: "🛡", n: "Hedging Team",       cost: 60000,  d: "Bad news only slows floors a little." },
+  { id: "bonus",    e: "💰", n: "Bonus Pool",         cost: 400000, d: "Every trader earns twice as much." },
+  { id: "express",  e: "🛗", n: "Express Elevator",   cost: 3e6,    d: "All floors earn 25% more, and managers cost half." },
+  { id: "pr",       e: "📣", n: "PR Firm",            cost: 4e7,    d: "Booms are twice as strong." },
+  { id: "heli",     e: "🚁", n: "Rooftop Helipad",    cost: 6e8,    d: "Hot tips pay three times as much." },
+  { id: "ai",       e: "🧠", n: "AI Trading Core",    cost: 1e10,   d: "Every trader earns three times as much." },
 ];
 const PERKS = [
-  { id: "fees",      e: "🤝", n: "Broker Friend",    cost: 2,  d: "Start every firm with the Discount Broker." },
-  { id: "seed1",     e: "🌱", n: "Seed Money",       cost: 3,  d: "Start every firm with $25K." },
-  { id: "wire",      e: "📡", n: "Old Contacts",     cost: 4,  d: "Start every firm with the News Wire." },
-  { id: "parachute", e: "🪂", n: "Golden Parachute", cost: 5,  d: "Keep 100% of staff income while away, for up to 24 hours." },
-  { id: "studio",    e: "🏠", n: "Head Start",       cost: 6,  d: "Start every firm in the Studio Apartment." },
-  { id: "lucky",     e: "🍀", n: "Lucky Charm",      cost: 8,  d: "Hot tips show up twice as often and pay double." },
-  { id: "scanner",   e: "🔭", n: "Insider Friend",   cost: 12, d: "Start every firm with the Trend Scanner." },
-  { id: "seed2",     e: "🏦", n: "Trust Fund",       cost: 25, d: "Start every firm with $500K.", req: "seed1" },
+  { id: "seed",      e: "🌱", n: "Seed Money",        cost: 2,  d: "Start every tower with $5K." },
+  { id: "espresso",  e: "☕", n: "Coffee Contract",   cost: 3,  d: "Start every tower with the Espresso Machine and Bigger Vaults." },
+  { id: "mgr",       e: "🧑‍💼", n: "Headhunter",     cost: 4,  d: "Managers cost half." },
+  { id: "parachute", e: "🪂", n: "Golden Parachute",  cost: 5,  d: "Managed floors keep 100% of income while you're away, for up to 24 hours." },
+  { id: "head",      e: "🏗", n: "Head Start",        cost: 6,  d: "Start every tower with 3 floors." },
+  { id: "lucky",     e: "🍀", n: "Lucky Charm",       cost: 7,  d: "Hot tips show up twice as often and pay double." },
+  { id: "architect", e: "📐", n: "Star Architect",    cost: 12, d: "New floors cost 25% less." },
+  { id: "trust",     e: "🏦", n: "Trust Fund",        cost: 25, d: "Start every tower with $1M.", req: "seed" },
 ];
 const ACH = [
-  { id: "first_trade", e: "📝", n: "First Order",    d: "Make your first trade." },
-  { id: "first_win",   e: "💵", n: "In the Green",   d: "Close a trade for a profit." },
-  { id: "streak5",     e: "🔥", n: "On Fire",        d: "Win 5 trades in a row." },
-  { id: "short_win",   e: "🐻", n: "Bear Hug",       d: "Profit from a short." },
-  { id: "big_win",     e: "🐋", n: "Whale",          d: "Make $100K on a single trade." },
-  { id: "tips10",      e: "💡", n: "Tip Catcher",    d: "Catch 10 hot tips." },
-  { id: "green5",      e: "📈", n: "Green Week",     d: "Close 5 days in a row in profit." },
-  { id: "staff25",     e: "👥", n: "Growing Team",   d: "Employ 25 staff at once." },
-  { id: "all_upg",     e: "🧰", n: "Fully Loaded",   d: "Own every upgrade in one firm." },
-  { id: "island",      e: "🏝", n: "Island Life",    d: "Move into the Private Island HQ." },
-  { id: "million",     e: "💎", n: "Millionaire",    d: "Reach $1M net worth." },
-  { id: "billion",     e: "👑", n: "Billionaire",    d: "Reach $1B net worth." },
-  { id: "prestige1",   e: "⭐", n: "Exit Strategy",  d: "Sell your first firm." },
-  { id: "prestige5",   e: "🌟", n: "Serial Founder", d: "Sell 5 firms." },
+  { id: "build2",    e: "🏗", n: "Going Up",          d: "Build your second floor." },
+  { id: "staff10",   e: "👥", n: "Hiring Spree",      d: "Employ 10 traders." },
+  { id: "staff60",   e: "🏢", n: "Corporate",         d: "Employ 60 traders." },
+  { id: "manager",   e: "🧑‍💼", n: "Delegator",     d: "Hire your first floor manager." },
+  { id: "handsoff",  e: "🙌", n: "Hands Off",         d: "Have a manager on every floor (5 floors or more)." },
+  { id: "floors10",  e: "🌆", n: "Skyscraper",        d: "Build 10 floors." },
+  { id: "floors25",  e: "☁️", n: "Cloud Scraper",     d: "Build all 25 floors." },
+  { id: "level25",   e: "✨", n: "Penthouse Polish",  d: "Get a floor to level 25." },
+  { id: "wave",      e: "🌊", n: "Ride the Wave",     d: "Collect money from a booming floor." },
+  { id: "tips10",    e: "💡", n: "Tip Catcher",       d: "Catch 10 hot tips." },
+  { id: "collect200",e: "👆", n: "Busy Hands",        d: "Collect 200 money piles." },
+  { id: "million",   e: "💎", n: "Millionaire",       d: "Earn $1M in one tower." },
+  { id: "billion",   e: "👑", n: "Billionaire",       d: "Earn $1B in one tower." },
+  { id: "prestige1", e: "⭐", n: "Exit Strategy",     d: "Sell your first tower." },
+  { id: "prestige5", e: "🌟", n: "Serial Builder",    d: "Sell 5 towers." },
 ];
-const GOALS = [
-  [5e3, "Reach $5K net worth"], [2.5e4, "Reach $25K net worth"], [1e5, "Reach $100K net worth"],
-  [5e5, "Reach $500K net worth"], [1e6, "Become a millionaire (sell your firm in Legacy)"], [1e7, "Reach $10M net worth"],
-  [1e8, "Reach $100M net worth"], [1e9, "Become a billionaire"], [1e10, "Reach $10B net worth"], [1e12, "Own the whole market ($1T)"],
-];
-const QTYS = [1, 10, 100, 1000, "max"];
 const PRESTIGE_AT = 1e6;
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
-const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const rand = (a, b) => a + Math.random() * (b - a);
-function money(n, short = true) {
+const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+function money(n, cents) {
   const a = Math.abs(n), s = n < 0 ? "-" : "";
-  if (short) {
-    if (a >= 1e12) return s + "$" + (a / 1e12).toFixed(2) + "T";
-    if (a >= 1e9) return s + "$" + (a / 1e9).toFixed(2) + "B";
-    if (a >= 1e6) return s + "$" + (a / 1e6).toFixed(2) + "M";
-    if (a >= 1e5) return s + "$" + (a / 1e3).toFixed(1) + "K";
-  }
-  return s + "$" + a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const units = [[1e15, 1e15, "Q"], [1e12, 1e12, "T"], [1e9, 1e9, "B"], [1e6, 1e6, "M"], [1e4, 1e3, "K"]];
+  for (const [min, v, u] of units) if (a >= min) return s + "$" + (a / v).toFixed(a / v >= 100 ? 0 : a / v >= 10 ? 1 : 2) + u;
+  return s + "$" + (cents || a < 100 ? a.toFixed(2) : Math.floor(a).toLocaleString("en-US"));
 }
-const signed = n => (n >= 0 ? "+" : "") + money(n);
-const pct = n => (n >= 0 ? "+" : "") + (n * 100).toFixed(2) + "%";
-const shares = n => Math.abs(n) >= 1e6 ? (n / 1e6).toFixed(2) + "M" : Math.abs(n) >= 1e4 ? (n / 1e3).toFixed(1) + "K" : String(n);
-const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// ---------- sound (synthesized, no files) ----------
+// ---------- sound ----------
 const SFX = {
   ctx: null, master: null,
   init() {
-    if (!this.ctx) {
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        this.ctx = new AC();
-        this.master = this.ctx.createGain(); this.master.gain.value = 0.5;
-        this.master.connect(this.ctx.destination);
-      } catch (e) { this.ctx = null; }
-    }
+    if (!this.ctx) { try { const AC = window.AudioContext || window.webkitAudioContext; this.ctx = new AC(); this.master = this.ctx.createGain(); this.master.gain.value = 0.5; this.master.connect(this.ctx.destination); } catch (e) { this.ctx = null; } }
     if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
   },
-  tone(freq, dur, type = "sine", vol = 0.15, when = 0, slide = 0) {
+  tone(f, dur, type = "sine", vol = 0.12, when = 0, slide = 0) {
     if (!this.ctx || S.meta.muted) return;
-    const t = this.ctx.currentTime + when;
-    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t);
-    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(this.master);
-    o.start(t); o.stop(t + dur + 0.03);
+    const t = this.ctx.currentTime + when, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(f * slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.03);
   },
   seq(notes, step, type, vol, dur) { notes.forEach((f, i) => this.tone(f, dur || step * 1.6, type, vol, i * step)); },
-  play(name, size = 1) {
+  play(name, x = 0) {
     switch (name) {
-      case "buy": this.tone(520, 0.09, "square", 0.05, 0, 1.6); break;
-      case "sell": this.tone(440, 0.09, "square", 0.05, 0, 0.7); break;
-      case "win": this.seq(size > 1 ? [659, 831, 988, 1319] : [784, 1047], 0.06, "triangle", 0.12); if (size > 1) this.coins(); break;
-      case "loss": this.tone(220, 0.3, "sawtooth", 0.06, 0, 0.5); break;
-      case "news": this.tone(1320, 0.05, "sine", 0.05); this.tone(1760, 0.06, "sine", 0.04, 0.07); break;
-      case "breaking": [0, 0.14, 0.28].forEach(w => this.tone(880, 0.09, "square", 0.04, w)); break;
+      case "collect": { const base = 900 + Math.min(1400, x * 90); this.tone(base, 0.07, "triangle", 0.09); this.tone(base * 1.5, 0.1, "sine", 0.06, 0.05); break; }
       case "hire": this.tone(600, 0.08, "triangle", 0.1, 0, 1.5); break;
+      case "level": this.seq([523, 659, 784], 0.05, "triangle", 0.09); break;
+      case "milestone": this.seq([523, 659, 784, 1047, 1319], 0.07, "triangle", 0.12, 0.25); break;
+      case "build": [0, 0.12, 0.24].forEach(w => this.tone(140, 0.09, "square", 0.06, w, 0.7)); this.seq([392, 523, 784], 0.09, "triangle", 0.1); break;
+      case "manager": this.seq([440, 554, 659, 880], 0.06, "sine", 0.1); break;
       case "upgrade": this.seq([523, 784, 1047], 0.07, "triangle", 0.1); break;
+      case "news": this.tone(1320, 0.05, "sine", 0.05); this.tone(1760, 0.06, "sine", 0.04, 0.07); break;
+      case "boom": this.seq([660, 880, 1100, 1320], 0.06, "square", 0.04); break;
+      case "bust": this.tone(330, 0.35, "sawtooth", 0.05, 0, 0.5); break;
       case "goal": this.seq([523, 659, 784, 1047, 1319], 0.08, "triangle", 0.12, 0.25); break;
-      case "day": this.tone(880, 0.9, "sine", 0.08); this.tone(1760, 0.6, "sine", 0.03); break;
+      case "day": this.tone(880, 0.9, "sine", 0.07); this.tone(1760, 0.6, "sine", 0.03); break;
       case "tip": this.seq([1568, 2093, 2637, 3136], 0.045, "sine", 0.07); break;
-      case "prestige": this.seq([392, 523, 659, 784, 1047, 1319, 1568], 0.1, "triangle", 0.12, 0.5); this.coins(); break;
+      case "prestige": this.seq([392, 523, 659, 784, 1047, 1319, 1568], 0.1, "triangle", 0.12, 0.5); break;
       case "error": this.tone(160, 0.14, "square", 0.04); break;
       case "click": this.tone(900, 0.03, "sine", 0.03); break;
+      case "ding": this.tone(1047, 0.25, "sine", 0.04); this.tone(1319, 0.3, "sine", 0.03, 0.12); break;
     }
   },
-  coins() { for (let i = 0; i < 6; i++) this.tone(rand(2200, 3400), 0.08, "sine", 0.03, 0.15 + i * 0.05); },
 };
 
 // ---------- state ----------
 function freshMeta() {
   return { stars: 0, spent: 0, perks: {}, prestiges: 0, ach: {}, muted: false, tutorial: false,
-    stats: { trades: 0, wins: 0, losses: 0, best: 0, earned: 0, tips: 0 } };
+    stats: { collects: 0, tips: 0, lifetime: 0, built: 0, hired: 0 } };
 }
+function newFloor(sector) { return { sector, workers: 1, level: 1, stored: 0, manager: false, faces: [pick(PEOPLE)] }; }
 function freshState(meta) {
   meta = meta || freshMeta();
   const p = meta.perks, upg = {};
-  if (p.fees) upg.discount = true;
-  if (p.wire) upg.wire = true;
-  if (p.scanner) upg.scanner = true;
-  const cash = p.seed2 ? 500000 : p.seed1 ? 25000 : 1000;
-  let goalIdx = 0; while (goalIdx < GOALS.length && GOALS[goalIdx][0] <= cash) goalIdx++;
-  return {
-    cash, day: 1, tick: 0, sel: 0, qty: 10, staff: {}, upg, office: p.studio ? 1 : 0, goalIdx,
-    dayStartNW: cash, last: Date.now(), tab: "staff", streak: 0, greenDays: 0, meta,
-    stocks: STOCKS.map(d => ({ p: d.p0, fair: d.p0, mu: 0, drift: 0, shares: 0, avg: 0, open: d.p0, hist: [] })),
-  };
+  if (p.espresso) { upg.coffee = true; upg.vault = true; }
+  const floors = [newFloor(0)];
+  if (p.head) { floors.push(newFloor(4)); floors.push(newFloor(1)); }
+  return { cash: p.trust ? 1e6 : p.seed ? 5000 : 50, earned: 0, day: 1, tick: 0, floors, upg, goalIdx: 0, tab: "boosts", dayStart: 0, last: Date.now(), meta };
 }
 let S = freshState();
-const R = { events: [], nextNews: 8, nextTip: 90, trend: STOCKS.map(() => 0), dispNW: 0 };
+const R = { events: [], nextNews: 10, nextTip: 120, sheet: null, sheetEls: null, floorEls: [], prices: SECTORS.map(() => ({ p: 0, open: 0 })), dispCash: 0 };
+function initPrices() { R.prices = SECTORS.map(s => { const p = { NOODL: 42, MEOW: 18, ROCKT: 120, BLOOP: 7.5, STEEL: 75, ZAPP: 55 }[s.t]; return { p, open: p, fair: p }; }); }
 
-function warmUp() {
-  for (let i = 0; i < HIST; i++) stepPrices(true);
-  S.stocks.forEach(st => { st.open = st.p; });
-}
-function load(hotData) {
+function load() {
   let saved = null;
-  if (hotData && hotData.stocks) saved = hotData;
-  else { try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { saved = null; } }
-  if (saved && saved.stocks && saved.stocks.length === STOCKS.length && saved.meta) {
+  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (e) { saved = null; }
+  if (saved && saved.floors && saved.meta) {
     const meta = Object.assign(freshMeta(), saved.meta);
     meta.stats = Object.assign(freshMeta().stats, saved.meta.stats || {});
-    const base = freshState(meta);
-    S = Object.assign(base, saved, { meta });
-    S.stocks = saved.stocks.map((st, i) => Object.assign(base.stocks[i], st));
-    if (!S.stocks[0].hist.length) warmUp();
+    S = Object.assign(freshState(meta), saved, { meta });
+    S.floors = saved.floors.map(f => Object.assign(newFloor(f.sector || 0), f));
     return true;
   }
   S = freshState();
-  warmUp();
   return false;
 }
-function save() {
-  S.last = Date.now();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: play on without saving */ }
-}
+function save() { S.last = Date.now(); try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* storage blocked */ } }
 
 // ---------- economy ----------
-const feeRate = () => S.upg.zerofee ? 0 : S.upg.discount ? 0.002 : 0.005;
-const fee = value => { const r = feeRate(); return r === 0 ? 0 : Math.max(1, value * r); };
-const staffCount = id => S.staff[id] || 0;
-const totalStaff = () => STAFF.reduce((a, s) => a + staffCount(s.id), 0);
-const staffCost = s => Math.ceil(s.cost * Math.pow(STAFF_GROWTH, staffCount(s.id)));
+const totalWorkers = () => S.floors.reduce((a, f) => a + f.workers, 0);
 const starMult = () => 1 + 0.1 * S.meta.stars;
-const staffMult = () => OFFICES[S.office].mult * (S.upg.coffee ? 1.5 : 1) * (S.upg.bonus ? 2 : 1) * starMult();
-const incomeRate = () => STAFF.reduce((a, s) => a + staffCount(s.id) * s.inc, 0) * staffMult();
-const positionsValue = () => S.stocks.reduce((a, st) => a + st.shares * st.p, 0);
-const netWorth = () => S.cash + positionsValue();
-const pendingStars = nw => nw >= PRESTIGE_AT ? Math.floor(3 * Math.sqrt(nw / PRESTIGE_AT)) : 0;
+const globalMult = () => (S.upg.coffee ? 1.5 : 1) * (S.upg.bonus ? 2 : 1) * (S.upg.express ? 1.25 : 1) * (S.upg.ai ? 3 : 1) * starMult();
+const workerBase = n => Math.pow(4, n);
+const MILESTONES = [10, 25, 50, 100];
+const levelMult = L => (1 + 0.2 * (L - 1)) * Math.pow(2, MILESTONES.filter(m => L >= m).length);
+const hireCost = (n, w) => 15 * Math.pow(4.3, n) * Math.pow(1.6, w);
+const levelCost = (n, L) => 40 * Math.pow(4.3, n) * Math.pow(1.21, L - 1);
+const managerCost = n => 200 * Math.pow(4.3, n) * (S.upg.express ? 0.5 : 1) * (S.meta.perks.mgr ? 0.5 : 1);
+const buildCost = () => 300 * Math.pow(5.2, S.floors.length - 1) * (S.meta.perks.architect ? 0.75 : 1);
+const capSeconds = () => S.upg.vault ? 120 : 30;
+function newsMult(si) {
+  let m = 1;
+  for (const e of R.events) if (e.si === si || e.si === -1) m *= e.mult;
+  return m;
+}
+const floorRate = (i, withNews = true) => { const f = S.floors[i]; return f.workers * workerBase(i) * levelMult(f.level) * globalMult() * (withNews ? newsMult(f.sector) : 1); };
+const floorCap = i => floorRate(i, false) * capSeconds();
+const totalRate = () => S.floors.reduce((a, f, i) => a + floorRate(i), 0);
+const pendingStars = () => S.earned >= PRESTIGE_AT ? Math.floor(3 * Math.sqrt(S.earned / PRESTIGE_AT)) : 0;
 const starsFree = () => S.meta.stars - S.meta.spent;
+function gain(x) { S.cash += x; S.earned += x; S.meta.stats.lifetime += x; }
+
+// ---------- goals ----------
+const GOALS = [
+  { t: "Tap the money pile on your floor", ok: () => S.meta.stats.collects >= 1 },
+  { t: "Hire 3 traders (tap your floor)", ok: () => totalWorkers() >= 3, p: () => totalWorkers() / 3 },
+  { t: "Build your 2nd floor on the roof", ok: () => S.floors.length >= 2 },
+  { t: "Hire a floor manager", ok: () => S.floors.some(f => f.manager) },
+  { t: "Earn $10K", ok: () => S.earned >= 1e4, p: () => S.earned / 1e4 },
+  { t: "Build 4 floors", ok: () => S.floors.length >= 4, p: () => S.floors.length / 4 },
+  { t: "Get a floor to level 10", ok: () => S.floors.some(f => f.level >= 10), p: () => Math.max(...S.floors.map(f => f.level)) / 10 },
+  { t: "Earn $1M, then sell the tower in Legacy", ok: () => S.earned >= 1e6, p: () => S.earned / 1e6 },
+  { t: "Build 10 floors", ok: () => S.floors.length >= 10, p: () => S.floors.length / 10 },
+  { t: "Earn $100M", ok: () => S.earned >= 1e8, p: () => S.earned / 1e8 },
+  { t: "Build 15 floors", ok: () => S.floors.length >= 15, p: () => S.floors.length / 15 },
+  { t: "Earn $10B", ok: () => S.earned >= 1e10, p: () => S.earned / 1e10 },
+  { t: "Build all 25 floors", ok: () => S.floors.length >= 25, p: () => S.floors.length / 25 },
+];
 
 // ---------- market ----------
-function stepPrices(warmup) {
-  S.stocks.forEach((st, i) => {
-    const d = STOCKS[i];
-    if (Math.random() < 0.02) st.mu = (Math.random() * 2 - 1) * d.vol * 0.12;
-    st.fair *= Math.exp(d.vol * 0.12 * randn() + 0.00003);
-    let news = 0;
-    if (!warmup) for (const e of R.events) if (e.delay === 0 && e.dur > 0 && (e.si === i || e.si === -1)) news += e.k * d.vol * (e.si === -1 ? d.beta : 1);
-    const rev = -0.015 * Math.log(st.p / st.fair);
-    st.drift = st.mu + news + rev;
-    st.p = Math.max(0.5, st.p * Math.exp(st.drift + d.vol * randn()));
-    st.hist.push(st.p);
-    if (st.hist.length > HIST) st.hist.shift();
-  });
-}
-const newsLead = () => S.upg.fiber ? 12 : S.upg.wire ? 6 : 0;
 function spawnNews() {
   const market = Math.random() < 0.12;
-  const good = Math.random() < 0.52;
-  const si = market ? -1 : Math.floor(Math.random() * STOCKS.length);
-  const big = !market && Math.random() < 0.15;
-  const k = (good ? 1 : -1) * (market ? 0.3 : big ? 0.85 : 0.4 + Math.random() * 0.3);
-  const text = market ? pick(MARKET_NEWS[good ? "up" : "down"]) : pick(NEWS[STOCKS[si].t][good ? "up" : "down"]);
-  const lead = newsLead();
-  const ev = { si, k, good, text, breaking: market || big, delay: Math.max(1, lead), dur: 14 + Math.floor(Math.random() * 12), shown: false, early: lead > 0, started: false };
+  const owned = [...new Set(S.floors.map(f => f.sector))];
+  const si = market ? -1 : (Math.random() < 0.75 ? pick(owned) : Math.floor(Math.random() * SECTORS.length));
+  const str = market ? 0.7 : SECTORS[si].str;
+  const good = Math.random() < 0.55;
+  let mult;
+  if (good) mult = 1 + 1.5 * str * (S.upg.pr ? 2 : 1);
+  else mult = Math.max(0.15, 1 - 0.6 * str * (S.upg.hedge ? 0.3 : 1));
+  const dur = Math.round((good ? rand(24, 44) : rand(20, 36)) * (good && S.upg.terminal ? 1.5 : 1));
+  const text = market ? pick(MARKET_NEWS[good ? "up" : "down"]) : pick(NEWS[SECTORS[si].id][good ? "up" : "down"]);
+  const ev = { si, good, mult, left: dur, text };
   R.events.push(ev);
-  if (lead > 0) showNews(ev);
+  // flavor: move the tape price
+  R.prices.forEach((pr, i) => { if (si === i || si === -1) pr.fair *= good ? 1 + 0.06 * (si === -1 ? 0.6 : SECTORS[i].str) : 1 - 0.06 * (si === -1 ? 0.6 : SECTORS[i].str); });
+  showNews(ev);
 }
 function showNews(ev) {
-  ev.shown = true;
+  const tk = ev.si === -1 ? "MKT" : SECTORS[ev.si].t;
   const li = document.createElement("li");
   li.className = (ev.good ? "good" : "bad") + " fresh";
-  const tk = ev.si === -1 ? "MKT" : STOCKS[ev.si].t;
   const a = document.createElement("span"); a.className = "nt"; a.textContent = tk;
   const b = document.createElement("span"); b.textContent = ev.text;
-  if (ev.early) { const e = document.createElement("span"); e.className = "early"; e.textContent = `EARLY ${Math.round(newsLead() * TICK_MS / 1000)}s`; b.appendChild(e); }
+  const fx = document.createElement("span"); fx.className = "fx";
+  const who = ev.si === -1 ? "All floors" : SECTORS[ev.si].n + " floors";
+  fx.textContent = `${who} ×${ev.mult.toFixed(ev.mult < 1 ? 2 : 1)} for ${Math.round(ev.left * TICK)}s`;
+  b.appendChild(fx);
   li.append(a, b);
-  const list = $("newsList");
-  list.prepend(li);
-  if (document.body.dataset.view !== "news") $("newsBadge").hidden = false;
+  const list = $("newsList"); list.prepend(li);
   while (list.children.length > 30) list.lastChild.remove();
-  if (ev.si >= 0) { const r = rows[ev.si].b; r.classList.remove("hit"); void r.offsetWidth; r.classList.add("hit"); }
-  if (ev.breaking) {
-    SFX.play("breaking");
+  if (!(isPhone() ? document.body.dataset.view === "news" : S.tab === "news")) $("b-news").hidden = false;
+  const affects = S.floors.some(f => ev.si === -1 || f.sector === ev.si);
+  if (affects) {
+    SFX.play(ev.good ? "boom" : "bust");
     const ban = document.createElement("div");
     ban.className = "breaking " + (ev.good ? "good" : "bad");
-    ban.textContent = "BREAKING · " + tk + " · " + ev.text;
-    const panel = $("chartPanel");
-    panel.querySelectorAll(".breaking").forEach(x => x.remove());
-    panel.appendChild(ban);
-    setTimeout(() => ban.remove(), 3800);
+    ban.textContent = `${ev.good ? "📈" : "📉"} ${tk} · ${ev.text} · ${who} ×${ev.mult.toFixed(ev.mult < 1 ? 2 : 1)}`;
+    const slot = $("breakingSlot"); slot.innerHTML = ""; slot.appendChild(ban);
+    setTimeout(() => ban.remove(), 4500);
   } else SFX.play("news");
 }
-function stepEvents() {
-  for (const e of R.events) {
-    if (e.delay > 0) e.delay--;
-    if (e.delay === 0 && !e.started) {
-      e.started = true;
-      if (!e.shown) showNews(e);
-      // half of a news move sticks permanently
-      S.stocks.forEach((st, i) => { if (e.si === i || e.si === -1) st.fair *= Math.exp(e.k * STOCKS[i].vol * (e.si === -1 ? STOCKS[i].beta : 1) * e.dur * 0.5); });
-    } else if (e.delay === 0 && e.dur > 0) e.dur--;
-  }
-  R.events = R.events.filter(e => e.delay > 0 || e.dur > 0);
-}
-function updateTrends() {
-  if (!S.upg.scanner) return;
-  const acc = S.upg.ai ? 0.95 : 0.8;
-  S.stocks.forEach((st, i) => {
-    const v = STOCKS[i].vol;
-    let d = st.drift;
-    for (const e of R.events) if (e.delay > 0 && (e.si === i || e.si === -1)) d += e.k * v;
-    const truth = d > v * 0.03 ? 1 : d < -v * 0.03 ? -1 : 0;
-    R.trend[i] = Math.random() < acc ? truth : pick([-1, 0, 1]);
+function stepMarket() {
+  R.events.forEach(e => e.left--);
+  R.events = R.events.filter(e => e.left > 0);
+  R.prices.forEach((pr, i) => {
+    const v = 0.006 + 0.01 * SECTORS[i].str;
+    pr.p = Math.max(0.5, pr.p * Math.exp(-0.05 * Math.log(pr.p / pr.fair) + v * randn()));
   });
 }
 
 // ---------- juice ----------
-function burst(x, y, opts = {}) {
+function burst(x, y, o = {}) {
   if (reduceMotion) return;
-  const n = opts.n || 14, chars = opts.chars, colors = opts.colors || [cssVar("--amber")];
+  const n = o.n || 12;
   for (let i = 0; i < n; i++) {
     const p = document.createElement("span");
-    p.className = "particle" + (chars ? "" : " dot");
-    if (chars) p.textContent = pick(chars); else p.style.background = pick(colors);
-    const ang = opts.down ? rand(0.25, 0.75) * Math.PI : rand(0, Math.PI * 2);
-    const dist = rand(opts.min || 40, opts.max || 130);
+    p.className = "particle" + (o.chars ? "" : " dot");
+    if (o.chars) p.textContent = pick(o.chars); else p.style.background = pick(o.colors || [cssVar("--amber")]);
+    const ang = o.down ? rand(0.25, 0.75) * Math.PI : rand(0, Math.PI * 2), dist = rand(o.min || 30, o.max || 110);
     p.style.left = x + "px"; p.style.top = y + "px";
     p.style.setProperty("--dx", Math.cos(ang) * dist + "px");
-    p.style.setProperty("--dy", (opts.down ? Math.sin(ang) * dist : Math.sin(ang) * dist + 40) + "px");
-    p.style.setProperty("--r", rand(-360, 360) + "deg");
-    p.style.setProperty("--t", rand(0.7, opts.long ? 2.2 : 1.1) + "s");
+    p.style.setProperty("--dy", Math.sin(ang) * dist + (o.down ? 0 : 30) + "px");
+    p.style.setProperty("--r", rand(-300, 300) + "deg");
+    p.style.setProperty("--t", rand(0.7, o.long ? 2.2 : 1.1) + "s");
     document.body.appendChild(p);
-    setTimeout(() => p.remove(), opts.long ? 2300 : 1200);
+    setTimeout(() => p.remove(), o.long ? 2300 : 1200);
   }
+}
+function flyHome(x, y, n) {
+  if (reduceMotion) return;
+  const r = $("cash").getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("span");
+    p.className = "particle home"; p.textContent = "🪙";
+    const sx = x + rand(-18, 18), sy = y + rand(-10, 10);
+    p.style.left = sx + "px"; p.style.top = sy + "px";
+    p.style.setProperty("--dx", tx - sx + "px"); p.style.setProperty("--dy", ty - sy + "px");
+    p.style.setProperty("--r", rand(-180, 180) + "deg"); p.style.setProperty("--o", "0.2");
+    p.style.setProperty("--t", rand(0.55, 0.85) + "s");
+    p.style.animationDelay = i * 0.03 + "s";
+    document.body.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+  setTimeout(() => { const c = $("cash"); c.classList.add("bump"); setTimeout(() => c.classList.remove("bump"), 160); }, 600);
+}
+function floatText(x, y, text) {
+  const el = document.createElement("div"); el.className = "floater"; el.textContent = text;
+  el.style.left = x + "px"; el.style.top = y - 10 + "px";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
 }
 function confetti() {
-  const cols = [cssVar("--amber"), cssVar("--up"), cssVar("--star"), cssVar("--down"), cssVar("--fg")];
+  const cols = [cssVar("--amber"), cssVar("--up"), cssVar("--star"), cssVar("--s-meme"), cssVar("--s-tech")];
   const w = window.innerWidth;
-  for (let k = 0; k < 5; k++) burst(w * (0.15 + k * 0.175), -10, { n: 16, colors: cols, down: true, min: 200, max: window.innerHeight * 0.9, long: true });
+  for (let k = 0; k < 5; k++) burst(w * (0.15 + k * 0.175), -10, { n: 14, colors: cols, down: true, min: 200, max: window.innerHeight * 0.9, long: true });
 }
-function centerOf(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
-function shake() { if (reduceMotion) return; const g = $("grid"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); }
-function flashNW(up) { const el = $("netWorth"); el.classList.remove("flashUp", "flashDown"); void el.offsetWidth; el.classList.add(up ? "flashUp" : "flashDown"); setTimeout(() => el.classList.remove("flashUp", "flashDown"), 700); }
+const centerOf = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+function shake(el) { if (reduceMotion || !el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
 
-// ---------- trading ----------
-const cur = () => S.stocks[S.sel];
-function shortCap(i) {
-  if (!S.upg.short) return 0;
-  const other = S.stocks.reduce((a, st, j) => a + (j !== i && st.shares < 0 ? -st.shares * st.p : 0), 0);
-  return Math.floor(Math.max(0, netWorth() - other) / S.stocks[i].p);
-}
-function buyQty() {
-  const p = cur().p;
-  let max = Math.floor(S.cash / (p * (1 + feeRate())));
-  while (max > 0 && max * p + fee(max * p) > S.cash) max--;
-  max = Math.max(0, max);
-  return S.qty === "max" ? max : Math.min(S.qty, max);
-}
-function sellQty() {
-  const st = cur(), cap = shortCap(S.sel);
-  const allowed = Math.max(0, st.shares) + Math.max(0, cap - Math.max(0, -st.shares));
-  if (S.qty === "max") return st.shares > 0 ? st.shares : allowed;
-  return Math.min(S.qty, allowed);
-}
-function trade(side) {
-  const st = cur(), btn = side > 0 ? $("buyBtn") : $("sellBtn");
-  const q = side > 0 ? buyQty() : sellQty();
-  if (q <= 0) {
-    SFX.play("error");
-    if (side > 0) toast("Not enough cash", "Sell something or wait for staff income.");
-    else toast(S.upg.short ? "Short limit reached" : "Nothing to sell", S.upg.short ? "Your shorts can't be bigger than your net worth." : "Buy the Short-Selling License to sell shares you don't own.");
-    return;
-  }
-  const qty = side * q, price = st.p, f = fee(q * price), pos = st.shares;
-  let realized = 0;
-  if (pos === 0 || Math.sign(pos) === Math.sign(qty)) {
-    const np = pos + qty;
-    st.avg = (st.avg * Math.abs(pos) + price * Math.abs(qty)) / Math.abs(np);
-    st.shares = np;
-  } else {
-    const closeAbs = Math.min(Math.abs(qty), Math.abs(pos));
-    realized = (price - st.avg) * closeAbs * Math.sign(pos);
-    const np = pos + qty;
-    if (np === 0) st.avg = 0; else if (Math.sign(np) !== Math.sign(pos)) st.avg = price;
-    st.shares = np;
-  }
-  S.cash -= qty * price + f;
-  const stats = S.meta.stats;
-  stats.trades++;
-  award("first_trade");
-  const [bx, by] = centerOf(btn);
-
-  if (realized !== 0) {
-    const nwBefore = netWorth();
-    let bonus = 0;
-    if (realized > 0) {
-      S.streak++;
-      bonus = S.streak > 1 ? realized * Math.min(0.5, 0.1 * (S.streak - 1)) : 0;
-      S.cash += bonus;
-      stats.wins++;
-      award("first_win");
-      if (S.streak >= 5) award("streak5");
-      if (pos < 0) award("short_win");
-      if (realized + bonus >= 1e5) award("big_win");
-      const big = realized > Math.max(500, nwBefore * 0.04);
-      SFX.play("win", big ? 2 : 1);
-      burst(bx, by, { n: big ? 26 : 12, chars: big ? ["💵", "🪙", "💰"] : ["🪙"], max: big ? 180 : 110 });
-      if (big) shake();
-      flashNW(true);
-    } else {
-      S.streak = 0;
-      stats.losses++;
-      SFX.play("loss");
-      if (-realized > Math.max(500, nwBefore * 0.04)) shake();
-      flashNW(false);
-    }
-    const net = realized + bonus - f;
-    stats.best = Math.max(stats.best, net);
-    stats.earned += realized + bonus;
-    floater(net, S.streak > 1 && realized > 0 ? `🔥×${S.streak}` : "");
-  } else {
-    SFX.play(side > 0 ? "buy" : "sell");
-    floater(null, (side > 0 ? "Bought " : "Shorted ") + shares(q));
-  }
+// ---------- actions ----------
+function collect(i, btnEl) {
+  const f = S.floors[i];
+  if (f.manager || f.stored < 0.01) return;
+  const amt = f.stored; f.stored = 0;
+  gain(amt);
+  S.meta.stats.collects++;
+  if (S.meta.stats.collects >= 200) award("collect200");
+  if (newsMult(f.sector) > 1.01) award("wave");
+  const [x, y] = centerOf(btnEl);
+  floatText(x, y, "+" + money(amt));
+  flyHome(x, y, Math.min(10, 3 + Math.floor(Math.log10(amt + 1))));
+  SFX.play("collect", Math.log10(amt + 1));
   refresh();
 }
-function floater(pnl, extra) {
-  const el = document.createElement("div");
-  el.className = "floater " + (pnl == null ? "" : pnl >= 0 ? "up" : "down");
-  el.textContent = pnl == null ? extra : signed(pnl) + (extra ? " " + extra : "");
-  $("ticket").appendChild(el);
-  setTimeout(() => el.remove(), 1400);
+function hire(i) {
+  const f = S.floors[i], c = hireCost(i, f.workers);
+  if (f.workers >= SEATS || S.cash < c) { SFX.play("error"); return; }
+  S.cash -= c; f.workers++; f.faces.push(pick(PEOPLE)); S.meta.stats.hired++;
+  SFX.play("hire");
+  const fe = R.floorEls[i]; if (fe) { const seat = fe.desks.children[f.workers - 1]; if (seat) { const [x, y] = centerOf(seat); burst(x, y, { n: 8, chars: ["✨"], max: 50 }); } }
+  const tw = totalWorkers(); if (tw >= 10) award("staff10"); if (tw >= 60) award("staff60");
+  refresh();
+}
+function levelUp(i) {
+  const f = S.floors[i], c = levelCost(i, f.level);
+  if (S.cash < c) { SFX.play("error"); return; }
+  S.cash -= c; f.level++;
+  if (MILESTONES.includes(f.level)) { SFX.play("milestone"); toast("Floor milestone", `Floor ${i + 1} hit level ${f.level}. Its income doubled.`); const fe = R.floorEls[i]; if (fe) { const [x, y] = centerOf(fe.room); burst(x, y, { n: 20, chars: ["⭐", "✨"], max: 120 }); } }
+  else SFX.play("level");
+  if (f.level >= 25) award("level25");
+  refresh();
+}
+function hireManager(i) {
+  const f = S.floors[i], c = managerCost(i);
+  if (f.manager || S.cash < c) { SFX.play("error"); return; }
+  S.cash -= c; f.manager = true;
+  if (f.stored > 0) gain(f.stored); f.stored = 0;
+  SFX.play("manager"); toast("Manager hired", `Floor ${i + 1} now collects its own money.`);
+  award("manager");
+  if (S.floors.length >= 5 && S.floors.every(x => x.manager)) award("handsoff");
+  refresh();
+}
+function build(si) {
+  const c = buildCost();
+  if (S.floors.length >= MAX_FLOORS || S.cash < c) { SFX.play("error"); return; }
+  S.cash -= c; S.floors.push(newFloor(si)); S.meta.stats.built++;
+  closeSheet();
+  SFX.play("build");
+  renderBuilding(true);
+  const n = S.floors.length;
+  if (n >= 2) award("build2"); if (n >= 10) award("floors10"); if (n >= MAX_FLOORS) award("floors25");
+  toast(`Floor ${n} is open`, `${SECTORS[si].n} trading ${SECTORS[si].co}.`);
+  setTimeout(() => { shake($("tower")); const fe = R.floorEls[n - 1]; if (fe) { const [x, y] = centerOf(fe.room); burst(x, y, { n: 18, chars: ["💨", "🧱", "✨"], max: 140 }); } }, 300);
+  refresh();
+}
+function buyUpgrade(u, btn) {
+  if (S.upg[u.id] || S.cash < u.cost) { SFX.play("error"); return; }
+  S.cash -= u.cost; S.upg[u.id] = true;
+  SFX.play("upgrade"); toast("Boost installed", u.n);
+  const [x, y] = centerOf(btn); burst(x, y, { n: 12, chars: ["✨"], max: 80 });
+  refresh();
+}
+function buyPerk(p, btn) {
+  if (S.meta.perks[p.id] || starsFree() < p.cost || (p.req && !S.meta.perks[p.req])) { SFX.play("error"); return; }
+  S.meta.spent += p.cost; S.meta.perks[p.id] = true;
+  if (p.id === "espresso") { S.upg.coffee = true; S.upg.vault = true; }
+  SFX.play("upgrade"); toast("Perk unlocked", `${p.n}. ${p.d}`);
+  const [x, y] = centerOf(btn); burst(x, y, { n: 14, chars: ["⭐"], max: 90 });
+  refresh();
+}
+function confirmPrestige() {
+  const n = pendingStars();
+  if (n <= 0) { SFX.play("error"); return; }
+  modal("Sell your tower?",
+    `This tower has earned ${money(S.earned)}. Selling it gives you ★${n}.\n\nEvery Star makes all traders earn 10% more in every future tower (you'd have +${(S.meta.stars + n) * 10}%). You can also spend Stars on Legacy perks.\n\nYou start a new tower from one floor. Stars, perks and trophies stay.`,
+    [{ label: `Sell for ★${n}`, fn: () => doPrestige(n) }, { label: "Keep building" }]);
+}
+function doPrestige(n) {
+  const meta = S.meta;
+  meta.stars += n; meta.prestiges++;
+  S = freshState(meta); R.events = [];
+  $("newsList").innerHTML = ""; document.querySelectorAll(".tip").forEach(t => t.remove());
+  award("prestige1"); if (meta.prestiges >= 5) award("prestige5");
+  SFX.play("prestige"); confetti();
+  renderBuilding(false); setView("legacy");
+  modal(`Tower #${meta.prestiges + 1}`, `You sold your tower and earned ★${n}. Traders now earn +${meta.stars * 10}% forever.\n\nYou have ★${starsFree()} to spend on Legacy perks.`, [{ label: "Break ground" }]);
+  refresh(); save();
 }
 
 // ---------- hot tips ----------
-function scheduleTip() { R.nextTip = Math.round((S.meta.perks.lucky ? rand(50, 110) : rand(100, 220))); }
+function scheduleTip() { R.nextTip = Math.round(S.meta.perks.lucky ? rand(50, 110) : rand(100, 220)); }
 function spawnTip() {
-  const b = document.createElement("button");
-  b.className = "tip";
-  const reward = Math.max(100, incomeRate() * 45, netWorth() * 0.03) * (S.meta.perks.lucky ? 2 : 1);
+  const b = document.createElement("button"); b.className = "tip";
+  const reward = Math.max(40, totalRate() * 40, S.cash * 0.02) * (S.meta.perks.lucky ? 2 : 1) * (S.upg.heli ? 3 : 1);
   b.innerHTML = "💡 HOT TIP<small>tap to cash in</small>";
-  b.style.left = rand(8, 72) + "vw";
-  b.style.top = rand(22, 70) + "vh";
+  b.style.left = rand(8, 70) + "vw"; b.style.top = rand(25, 65) + "vh";
   b.addEventListener("click", () => {
-    S.cash += reward; S.meta.stats.tips++; S.meta.stats.earned += reward;
+    gain(reward); S.meta.stats.tips++;
     const [x, y] = centerOf(b);
-    burst(x, y, { n: 22, chars: ["✨", "💵", "⭐"], max: 160 });
-    SFX.play("tip"); flashNW(true);
-    toast("Hot tip paid off", `${signed(reward)} added to your cash.`);
+    burst(x, y, { n: 18, chars: ["✨", "💵", "⭐"], max: 140 }); flyHome(x, y, 8);
+    floatText(x, y, "+" + money(reward));
+    SFX.play("tip");
     if (S.meta.stats.tips >= 10) award("tips10");
     b.remove(); refresh();
   });
@@ -834,125 +788,149 @@ function spawnTip() {
   setTimeout(() => b.remove(), 9000);
 }
 
-// ---------- UI build ----------
-const rows = [], tapeEls = [];
-function buildTape() {
-  const tape = $("tape");
-  for (let copy = 0; copy < 2; copy++) STOCKS.forEach((d, i) => {
-    const s = document.createElement("span");
-    s.innerHTML = `<b>${d.t}</b><em></em>`;
-    s.querySelector("em").style.fontStyle = "normal";
-    tape.appendChild(s);
-    tapeEls.push({ i, em: s.querySelector("em") });
-  });
+// ---------- building render ----------
+function renderBuilding(animateNew) {
+  const wrap = $("floors"); wrap.innerHTML = ""; R.floorEls = [];
+  for (let i = S.floors.length - 1; i >= 0; i--) {
+    const f = S.floors[i], sec = SECTORS[f.sector];
+    const fl = document.createElement("div"); fl.className = "floor"; fl.style.setProperty("--sc", `var(${sec.v})`);
+    if (animateNew && i === S.floors.length - 1) fl.classList.add("new");
+    fl.innerHTML = `<div class="shaft"></div>
+      <div class="room" role="button" tabindex="0" aria-label="Floor ${i + 1} ${sec.n}">
+        <div class="sign"><span class="fl">${i + 1}F</span><span class="nm">${sec.n}</span><span class="lv"></span><span class="chip ns" hidden></span><span class="chip auto" hidden>AUTO</span><span class="chip can" hidden>▲</span></div>
+        <div class="deskRow"><div class="desks"></div><button class="coins"><i></i><b></b><small></small></button></div>
+      </div>`;
+    const room = fl.querySelector(".room");
+    room.addEventListener("click", e => { if (e.target.closest(".coins")) return; SFX.play("click"); openFloor(i); });
+    room.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFloor(i); } });
+    const coins = fl.querySelector(".coins");
+    coins.addEventListener("click", e => { e.stopPropagation(); collect(i, coins); });
+    wrap.appendChild(fl);
+    R.floorEls[i] = { fl, room, lv: fl.querySelector(".lv"), ns: fl.querySelector(".ns"), auto: fl.querySelector(".auto"), can: fl.querySelector(".can"),
+      desks: fl.querySelector(".desks"), coins, cb: coins.querySelector("b"), cs: coins.querySelector("small"), ci: coins.querySelector("i"), key: "" };
+  }
 }
-function buildWatchlist() {
-  const wl = $("watchlist");
-  STOCKS.forEach((d, i) => {
-    const b = document.createElement("button");
-    b.className = "row"; b.id = "row-" + d.t;
-    b.innerHTML = `<span class="tk">${d.t} <span class="trend"></span> <span class="held" hidden></span></span><span class="px"></span>
-      <span class="meta">${d.n}</span><span class="chg"></span>
-      <svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
-    b.addEventListener("click", () => { S.sel = i; SFX.play("click"); refresh(); });
-    wl.appendChild(b);
-    rows.push({ b, px: b.querySelector(".px"), chg: b.querySelector(".chg"), line: b.querySelector("polyline"), trend: b.querySelector(".trend"), held: b.querySelector(".held") });
+function updateBuilding() {
+  S.floors.forEach((f, i) => {
+    const e = R.floorEls[i]; if (!e) return;
+    e.lv.textContent = "Lv " + f.level;
+    const key = f.workers + ":" + f.faces.join("");
+    if (e.key !== key) {
+      e.key = key; e.desks.innerHTML = "";
+      for (let s = 0; s < SEATS; s++) {
+        const seat = document.createElement("div"); seat.className = "seat" + (s < f.workers ? "" : " empty");
+        if (s < f.workers) { const p = document.createElement("span"); p.className = "p"; p.textContent = f.faces[s] || "🧑‍💼"; p.style.setProperty("--d", (s * 0.17) + "s"); seat.appendChild(p); }
+        e.desks.appendChild(seat);
+      }
+    }
+    const nm = newsMult(f.sector);
+    e.fl.classList.toggle("boom", nm > 1.01); e.fl.classList.toggle("bust", nm < 0.99);
+    if (Math.abs(nm - 1) > 0.01) { e.ns.hidden = false; e.ns.className = "chip ns " + (nm > 1 ? "good" : "bad"); e.ns.textContent = (nm > 1 ? "📈 ×" : "📉 ×") + nm.toFixed(nm < 1 ? 2 : 1); }
+    else e.ns.hidden = true;
+    e.auto.hidden = !f.manager;
+    const cheapest = Math.min(f.workers < SEATS ? hireCost(i, f.workers) : Infinity, levelCost(i, f.level), f.manager ? Infinity : managerCost(i));
+    e.can.hidden = S.cash < cheapest;
+    const rate = floorRate(i);
+    if (f.manager) {
+      e.coins.classList.add("auto"); e.coins.classList.remove("full");
+      e.cb.textContent = money(rate) + "/s"; e.cs.textContent = "auto-collect";
+    } else {
+      const cap = floorCap(i);
+      e.coins.classList.remove("auto");
+      e.coins.classList.toggle("full", f.stored >= cap * 0.999);
+      e.cb.textContent = "💰 " + money(f.stored, f.stored < 100);
+      e.cs.textContent = f.stored >= cap * 0.999 ? "FULL · tap!" : money(rate) + "/s";
+      e.ci.style.width = Math.min(100, f.stored / cap * 100) + "%";
+    }
   });
+  const n = S.floors.length, bc = buildCost(), bb = $("buildBtn");
+  if (n >= MAX_FLOORS) { bb.disabled = true; bb.innerHTML = "PENTHOUSE COMPLETE<small>all 25 floors built</small>"; }
+  else { bb.disabled = S.cash < bc; bb.innerHTML = `BUILD FLOOR ${n + 1}<small>${money(bc)}</small>`; }
 }
-function buildQty() {
-  const g = $("qtyGroup");
-  QTYS.forEach(q => {
-    const b = document.createElement("button");
-    b.id = "qty-" + q; b.textContent = q === "max" ? "MAX" : q === 1000 ? "1K" : String(q);
-    b.addEventListener("click", () => { S.qty = q; SFX.play("click"); refresh(); });
-    g.appendChild(b);
-  });
+let elevTarget = -1;
+function moveElevator() {
+  elevTarget = Math.floor(rand(-1, S.floors.length));
+  const fh = parseFloat(cssVar("--fh")) || 96;
+  $("elevator").style.bottom = (elevTarget < 0 ? 12 : 74 + elevTarget * fh + (fh - 40) / 2 + 1) + "px";
+  if (Math.random() < 0.3) setTimeout(() => SFX.play("ding"), 1400);
 }
-const staffEls = {}, upgEls = {}, officeEls = [], perkEls = {};
-function item(parent, icon, title, desc, id, onClick) {
+
+// ---------- sheets ----------
+function openSheet(title, sub) { $("sheetTitle").textContent = title; $("sheetSub").textContent = sub || ""; $("sheetBody").innerHTML = ""; $("sheet").hidden = false; }
+function closeSheet() { $("sheet").hidden = true; R.sheet = null; R.sheetEls = null; }
+function item(parent, icon, title, desc, onClick) {
   const el = document.createElement("div"); el.className = "item";
-  el.innerHTML = `<span class="ic">${icon}</span><span class="t">${title}<span class="cnt"></span></span><button class="buyit" id="${id}"></button><span class="d"></span>`;
-  el.querySelector(".d").textContent = desc;
+  el.innerHTML = `<span class="ic"></span><span class="t"><span class="tt"></span><span class="cnt"></span></span><button class="buyit"></button><span class="d"></span>`;
+  el.querySelector(".ic").textContent = icon; el.querySelector(".tt").textContent = title; el.querySelector(".d").textContent = desc;
   el.querySelector("button").addEventListener("click", e => onClick(e.currentTarget));
   parent.appendChild(el);
-  return { el, cnt: el.querySelector(".cnt"), btn: el.querySelector("button"), d: el.querySelector(".d") };
+  return { el, tt: el.querySelector(".tt"), cnt: el.querySelector(".cnt"), btn: el.querySelector("button"), d: el.querySelector(".d") };
 }
-function buildEmpire() {
-  STAFF.forEach(s => { staffEls[s.id] = item($("pane-staff"), s.e, s.n, s.d, "hire-" + s.id, btn => hire(s, btn)); });
-  UPGRADES.forEach(u => { upgEls[u.id] = item($("pane-upg"), u.e, u.n, u.d, "upg-" + u.id, btn => buyUpgrade(u, btn)); });
-  OFFICES.forEach((o, i) => { officeEls.push(item($("pane-office"), o.e, o.n, `${o.seats} seats · staff earn ×${o.mult}`, "office-" + i, btn => moveOffice(i, btn))); });
-  PERKS.forEach(p => { perkEls[p.id] = item($("perkList"), p.e, p.n, p.d, "perk-" + p.id, btn => buyPerk(p, btn)); });
-  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; SFX.play("click"); refreshTabs(); }));
-  $("sellFirmBtn").addEventListener("click", confirmPrestige);
+function openFloor(i) {
+  const f = S.floors[i], sec = SECTORS[f.sector];
+  openSheet(`Floor ${i + 1} · ${sec.n}`, "");
+  R.sheet = { type: "floor", i };
+  const body = $("sheetBody");
+  R.sheetEls = {
+    hire: item(body, "🧑‍💼", "Hire a trader", "", () => hire(i)),
+    level: item(body, "⬆️", "Level up", "", () => levelUp(i)),
+    mgr: item(body, "🗝", "Floor manager", "Collects this floor's money for you, even while you're away.", () => hireManager(i)),
+  };
+  updateSheet();
 }
-function hire(s, btn) {
-  const c = staffCost(s);
-  if (S.cash < c || totalStaff() >= OFFICES[S.office].seats) { SFX.play("error"); return; }
-  S.cash -= c; S.staff[s.id] = staffCount(s.id) + 1;
-  if (S.staff[s.id] === 1) toast("New hire", `Your first ${s.n} joined the firm.`);
-  R.popSeat = true;
-  SFX.play("hire");
-  const [x, y] = centerOf(btn); burst(x, y, { n: 6, chars: [s.e], max: 70 });
-  if (totalStaff() >= 25) award("staff25");
-  refresh();
-}
-function buyUpgrade(u, btn) {
-  if (S.upg[u.id] || S.cash < u.cost || (u.req && !S.upg[u.req])) { SFX.play("error"); return; }
-  S.cash -= u.cost; S.upg[u.id] = true;
-  toast("Upgrade installed", u.n);
-  SFX.play("upgrade");
-  const [x, y] = centerOf(btn); burst(x, y, { n: 12, chars: ["✨"], max: 90 });
-  if (u.id === "scanner") updateTrends();
-  if (UPGRADES.every(x => S.upg[x.id])) award("all_upg");
-  refresh();
-}
-function moveOffice(i, btn) {
-  if (i !== S.office + 1 || S.cash < OFFICES[i].cost) { SFX.play("error"); return; }
-  S.cash -= OFFICES[i].cost; S.office = i;
-  lastDeskKey = "";
-  toast("You moved!", `Welcome to the ${OFFICES[i].n}.`);
-  SFX.play("goal"); confetti();
-  if (i === OFFICES.length - 1) award("island");
-  refresh();
-}
-function buyPerk(p, btn) {
-  if (S.meta.perks[p.id] || starsFree() < p.cost || (p.req && !S.meta.perks[p.req])) { SFX.play("error"); return; }
-  S.meta.spent += p.cost; S.meta.perks[p.id] = true;
-  if (p.id === "fees") S.upg.discount = true;
-  if (p.id === "wire") S.upg.wire = true;
-  if (p.id === "scanner") { S.upg.scanner = true; updateTrends(); }
-  toast("Perk unlocked", `${p.n}. ${p.d}`);
-  SFX.play("upgrade");
-  const [x, y] = centerOf(btn); burst(x, y, { n: 14, chars: ["⭐"], max: 100 });
-  refresh();
-}
-function confirmPrestige() {
-  const nw = netWorth(), n = pendingStars(nw);
-  if (n <= 0) { SFX.play("error"); return; }
-  modal("Sell your firm?",
-    `You'll sell for ${money(nw)} and earn ★${n}.\n\nEach Star makes staff earn 10% more in every future firm (you'd have +${(S.meta.stars + n) * 10}%), and you can spend Stars on Legacy perks.\n\nYou start over with fresh cash, staff, upgrades and office. Stars, perks and trophies stay.`,
-    [{ label: `Sell for ★${n}`, fn: () => doPrestige(n) }, { label: "Keep building" }]);
-}
-function doPrestige(n) {
-  const meta = S.meta;
-  meta.stars += n; meta.prestiges++;
-  S = freshState(meta);
-  warmUp();
-  R.events = []; scheduleTip(); lastDeskKey = "";
-  $("newsList").innerHTML = "";
-  document.querySelectorAll(".tip").forEach(t => t.remove());
-  award("prestige1"); if (meta.prestiges >= 5) award("prestige5");
-  SFX.play("prestige"); confetti();
-  S.tab = "legacy"; refreshTabs();
-  modal(`Firm #${meta.prestiges + 1}`, `You sold your firm and earned ★${n}. Staff now earn +${meta.stars * 10}% forever.\n\nYou have ★${starsFree()} to spend on Legacy perks.`, [{ label: "Open the new firm" }]);
-  refresh(); save();
-}
-function refreshTabs() {
-  ["staff", "upg", "office", "legacy", "trophies"].forEach(t => {
-    $("tab-" + t).setAttribute("aria-selected", String(S.tab === t));
-    $("pane-" + t).hidden = S.tab !== t;
+function openBuild() {
+  if (S.floors.length >= MAX_FLOORS) return;
+  openSheet(`Build floor ${S.floors.length + 1}`, `Costs ${money(buildCost())} · pick which desk it trades`);
+  R.sheet = { type: "build" };
+  const body = $("sheetBody");
+  SECTORS.forEach((s, si) => {
+    const b = document.createElement("button"); b.className = "sectorBtn";
+    b.innerHTML = `<span class="sw"></span><b></b><span class="mood"></span><span class="d"></span>`;
+    b.querySelector(".sw").style.background = `var(${s.v})`;
+    b.querySelector("b").textContent = `${s.n} · ${s.t}`;
+    b.querySelector(".mood").textContent = s.mood;
+    b.querySelector(".d").textContent = s.d;
+    b.addEventListener("click", () => build(si));
+    body.appendChild(b);
   });
+}
+function updateSheet() {
+  if (!R.sheet || R.sheet.type !== "floor") return;
+  const i = R.sheet.i, f = S.floors[i], E = R.sheetEls; if (!f || !E) return;
+  $("sheetSub").textContent = `Earning ${money(floorRate(i))}/s · level ${f.level} · ${f.workers}/${SEATS} traders`;
+  const hc = hireCost(i, f.workers);
+  E.hire.cnt.textContent = `${f.workers}/${SEATS}`;
+  E.hire.d.textContent = f.workers >= SEATS ? "Every desk on this floor is full." : `Adds ${money(workerBase(i) * levelMult(f.level) * globalMult())}/s.`;
+  E.hire.btn.textContent = f.workers >= SEATS ? "Full" : money(hc);
+  E.hire.btn.disabled = f.workers >= SEATS || S.cash < hc;
+  const lc = levelCost(i, f.level), nextM = MILESTONES.find(m => m > f.level);
+  E.level.cnt.textContent = `Lv ${f.level}`;
+  E.level.d.textContent = nextM === f.level + 1 ? `Level ${f.level + 1} doubles this floor's income!` : `+20% income.${nextM ? ` Income doubles at level ${nextM}.` : ""}`;
+  E.level.btn.textContent = money(lc); E.level.btn.disabled = S.cash < lc;
+  const mc = managerCost(i);
+  E.mgr.btn.textContent = f.manager ? "Hired" : money(mc); E.mgr.btn.disabled = f.manager || S.cash < mc;
+  E.mgr.el.classList.toggle("owned", f.manager);
+}
+
+// ---------- rail ----------
+const upgEls = {}, perkEls = {};
+function buildRail() {
+  UPGRADES.forEach(u => { upgEls[u.id] = item($("upgList"), u.e, u.n, u.d, btn => buyUpgrade(u, btn)); });
+  PERKS.forEach(p => { perkEls[p.id] = item($("perkList"), p.e, p.n, p.d, btn => buyPerk(p, btn)); });
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; SFX.play("click"); refreshTabs(); }));
+  $("sellBtn").addEventListener("click", confirmPrestige);
+}
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
+function refreshTabs() {
+  ["boosts", "news", "legacy", "trophies"].forEach(t => { $("tab-" + t).setAttribute("aria-selected", String(S.tab === t)); $("pane-" + t).hidden = S.tab !== t; });
+  if (S.tab === "news") $("b-news").hidden = true;
   if (S.tab === "trophies") renderTrophies();
+}
+function setView(v) {
+  document.body.dataset.view = v;
+  document.querySelectorAll(".mnav button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.view === v)));
+  if (v !== "tower") { S.tab = v; refreshTabs(); }
+  window.scrollTo(0, 0);
 }
 function award(id) {
   if (S.meta.ach[id]) return;
@@ -963,363 +941,194 @@ function award(id) {
   if (S.tab === "trophies") renderTrophies();
 }
 function renderTrophies() {
-  const st = S.meta.stats, closed = st.wins + st.losses;
-  const cells = [
-    ["Trades", st.trades.toLocaleString("en-US")],
-    ["Win rate", closed ? Math.round(st.wins / closed * 100) + "%" : "—"],
-    ["Best trade", money(st.best)],
-    ["Money made", money(st.earned)],
-    ["Firms sold", String(S.meta.prestiges)],
-    ["Hot tips", String(st.tips)],
-  ];
-  $("statsGrid").innerHTML = "";
-  cells.forEach(([l, v]) => { const d = document.createElement("div"); d.innerHTML = `<label></label><b></b>`; d.firstChild.textContent = l; d.lastChild.textContent = v; $("statsGrid").appendChild(d); });
+  const st = S.meta.stats;
+  const cells = [["Lifetime earned", money(st.lifetime)], ["Towers sold", String(S.meta.prestiges)], ["Floors built", String(st.built)], ["Traders hired", String(st.hired)], ["Piles collected", String(st.collects)], ["Hot tips", String(st.tips)]];
+  const g = $("statsGrid"); g.innerHTML = "";
+  cells.forEach(([l, v]) => { const d = document.createElement("div"); d.innerHTML = "<label></label><b></b>"; d.firstChild.textContent = l; d.lastChild.textContent = v; g.appendChild(d); });
   const list = $("achList"); list.innerHTML = "";
-  const got = ACH.filter(a => S.meta.ach[a.id]).length;
-  const h = document.createElement("h3"); h.className = "sub"; h.textContent = `Trophies · ${got} of ${ACH.length}`; list.appendChild(h);
+  const h = document.createElement("h3"); h.className = "sub"; h.textContent = `Trophies · ${ACH.filter(a => S.meta.ach[a.id]).length} of ${ACH.length}`; list.appendChild(h);
   ACH.forEach(a => {
     const d = document.createElement("div"); d.className = "ach" + (S.meta.ach[a.id] ? "" : " locked");
-    d.innerHTML = `<span class="ic">${a.e}</span><span class="t"></span><span class="d"></span>`;
-    d.querySelector(".t").textContent = a.n; d.querySelector(".d").textContent = a.d;
+    d.innerHTML = `<span class="ic"></span><span class="t"></span><span class="d"></span>`;
+    d.querySelector(".ic").textContent = a.e; d.querySelector(".t").textContent = a.n; d.querySelector(".d").textContent = a.d;
     list.appendChild(d);
   });
 }
 
-// ---------- UI refresh ----------
+// ---------- refresh ----------
+const tapeEls = [];
+function buildTape() {
+  for (let c = 0; c < 2; c++) SECTORS.forEach((s, i) => {
+    const sp = document.createElement("span"); sp.innerHTML = `<b>${s.t}</b><em></em>`;
+    $("tape").appendChild(sp); tapeEls.push({ i, em: sp.querySelector("em") });
+  });
+}
 function refresh() {
-  const nw = netWorth();
-  R.targetNW = nw;
-  $("cash").textContent = money(S.cash);
-  $("holdings").textContent = money(positionsValue());
-  $("rate").textContent = money(incomeRate()) + "/s";
-  const dp = nw - S.dayStartNW;
-  $("dayPnl").textContent = signed(dp);
-  $("dayPnl").className = dp >= 0 ? "up" : "down";
-  const dayT = S.tick % DAY_TICKS, mins = Math.floor(dayT / DAY_TICKS * 390);
-  const hh = 9 + Math.floor((30 + mins) / 60), mm = (30 + mins) % 60;
-  $("dayLabel").textContent = `Day ${S.day} · ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-  $("dayFill").style.width = (dayT / DAY_TICKS * 100) + "%";
-  $("firmLabel").textContent = "FIRM #" + (S.meta.prestiges + 1);
+  R.targetCash = S.cash;
+  $("rate").textContent = money(totalRate()) + "/s";
+  $("earned").textContent = money(S.earned);
+  $("floorCount").textContent = `${S.floors.length} / ${MAX_FLOORS}`;
+  $("firmLabel").textContent = "TOWER #" + (S.meta.prestiges + 1);
   $("starStat").hidden = S.meta.stars === 0;
-  $("starCount").textContent = `★${S.meta.stars} · +${S.meta.stars * 10}%`;
+  $("starCount").textContent = `★${S.meta.stars} · +${S.meta.stars * 10}% income`;
   $("muteBtn").textContent = S.meta.muted ? "Sound off" : "Sound on";
   $("muteBtn").setAttribute("aria-pressed", String(S.meta.muted));
+  const dayT = S.tick % DAY_TICKS, mins = Math.floor(dayT / DAY_TICKS * 390), hh = 9 + Math.floor((30 + mins) / 60), mm = (30 + mins) % 60;
+  $("dayLabel").textContent = `Day ${S.day} · ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  $("dayFill").style.width = (dayT / DAY_TICKS * 100) + "%";
+  paintSky(dayT / DAY_TICKS);
 
-  // goal
-  const done = S.goalIdx >= GOALS.length, g = GOALS[Math.min(S.goalIdx, GOALS.length - 1)];
-  const prev = S.goalIdx > 0 ? GOALS[S.goalIdx - 1][0] : 0;
-  $("goalText").textContent = done ? "You own the market. Legendary." : `${g[1]} · ${money(nw)} of ${money(g[0])}`;
-  $("goalFill").style.width = done ? "100%" : Math.max(0, Math.min(100, (nw - prev) / (g[0] - prev) * 100)) + "%";
+  const g = GOALS[S.goalIdx];
+  if (!g) { $("goalText").textContent = "Every goal done. You're a legend."; $("goalFill").style.width = "100%"; }
+  else { $("goalText").textContent = g.t; $("goalFill").style.width = Math.max(0, Math.min(100, (g.p ? g.p() : 0) * 100)) + "%"; }
 
-  // tape + watchlist
-  tapeEls.forEach(t => { const st = S.stocks[t.i], ch = st.p / st.open - 1; t.em.textContent = `${st.p.toFixed(2)} ${ch >= 0 ? "▲" : "▼"}${Math.abs(ch * 100).toFixed(2)}%`; t.em.className = ch >= 0 ? "up" : "down"; });
-  S.stocks.forEach((st, i) => {
-    const r = rows[i], ch = st.p / st.open - 1;
-    r.b.classList.toggle("sel", i === S.sel);
-    r.px.textContent = money(st.p, false);
-    r.chg.textContent = pct(ch); r.chg.className = "chg " + (ch >= 0 ? "up" : "down");
-    const h = st.hist.slice(-60), lo = Math.min(...h), hi = Math.max(...h), span = hi - lo || 1;
-    r.line.setAttribute("points", h.map((v, k) => `${(k / (h.length - 1) * 100).toFixed(1)},${(20 - (v - lo) / span * 18).toFixed(1)}`).join(" "));
-    r.line.setAttribute("stroke", ch >= 0 ? "var(--up)" : "var(--down)");
-    if (S.upg.scanner) {
-      const t = R.trend[i];
-      r.trend.textContent = t > 0 ? "▲" : t < 0 ? "▼" : "▬";
-      r.trend.className = "trend " + (t > 0 ? "up" : t < 0 ? "down" : "");
-    } else r.trend.textContent = "";
-    r.held.hidden = st.shares === 0;
-    r.held.textContent = st.shares < 0 ? "SHORT " + shares(-st.shares) : shares(st.shares);
-    r.held.classList.toggle("short", st.shares < 0);
-  });
+  tapeEls.forEach(t => { const pr = R.prices[t.i], ch = pr.p / pr.open - 1; t.em.textContent = `${pr.p.toFixed(2)} ${ch >= 0 ? "▲" : "▼"}${Math.abs(ch * 100).toFixed(2)}%`; t.em.className = ch >= 0 ? "up" : "down"; });
 
-  // chart head + ticket
-  const st = cur(), d = STOCKS[S.sel], ch = st.p / st.open - 1;
-  $("selTicker").textContent = d.t; $("selName").textContent = d.n;
-  $("selPrice").textContent = money(st.p, false);
-  $("selChg").textContent = pct(ch); $("selChg").className = "num " + (ch >= 0 ? "up" : "down");
-  const upnl = st.shares === 0 ? 0 : (st.p - st.avg) * st.shares;
-  $("posLine").innerHTML = st.shares === 0
-    ? `<span>Position <b>none</b></span><span>Cash to spend <b>${money(S.cash)}</b></span>`
-    : `<span>Position <b>${st.shares < 0 ? "short " : ""}${shares(Math.abs(st.shares))} sh</b></span><span>Avg <b>${money(st.avg, false)}</b></span><span>Unrealized <b class="${upnl >= 0 ? "up" : "down"}">${signed(upnl)}</b></span>`;
-  QTYS.forEach(q => $("qty-" + q).setAttribute("aria-pressed", String(S.qty === q)));
-  const bq = buyQty(), sq = sellQty();
-  $("buySub").textContent = bq > 0 ? `${shares(bq)} sh · ${money(bq * st.p)}` : "can't afford";
-  $("sellSub").textContent = sq > 0 ? `${shares(sq)} sh · ${money(sq * st.p)}` : (S.upg.short ? "limit reached" : "nothing to sell");
-  $("buyBtn").disabled = bq <= 0; $("sellBtn").disabled = sq <= 0;
-  const fr = feeRate();
-  $("feeLine").textContent = fr === 0 ? "Fees: none" : `Fees: ${(fr * 100).toFixed(1)}% per trade (min $1)`;
-  const sl = $("streakLine");
-  sl.textContent = S.streak >= 1 ? `🔥 ${S.streak} win streak · next win +${Math.min(50, S.streak * 10)}% bonus` : "Win trades in a row for a streak bonus";
-  sl.classList.toggle("hot", S.streak >= 3);
+  updateBuilding();
+  updateSheet();
 
-  // empire
-  const seats = OFFICES[S.office].seats, used = totalStaff(), mult = staffMult();
-  $("officeName").textContent = OFFICES[S.office].n;
-  $("seatCount").textContent = `${used} / ${seats} seats`;
-  $("scene").style.background = `var(--o${S.office})`;
-  renderDesks(seats);
-  STAFF.forEach(s => {
-    const e = staffEls[s.id], c = staffCost(s), n = staffCount(s.id);
-    e.cnt.textContent = n ? "×" + n : "";
-    e.btn.textContent = used >= seats ? "Office full" : money(c);
-    e.btn.disabled = S.cash < c || used >= seats;
-    e.d.textContent = `${money(s.inc * mult)}/s each. ${s.d}`;
-  });
+  let canBoost = false;
   UPGRADES.forEach(u => {
-    const e = upgEls[u.id], owned = !!S.upg[u.id], locked = !!u.req && !S.upg[u.req];
-    e.el.classList.toggle("owned", owned); e.el.classList.toggle("locked", !owned && locked);
-    e.btn.textContent = owned ? "Owned" : locked ? "Locked" : money(u.cost);
-    e.btn.disabled = owned || locked || S.cash < u.cost;
+    const e = upgEls[u.id], owned = !!S.upg[u.id];
+    e.el.classList.toggle("owned", owned);
+    e.btn.textContent = owned ? "Owned" : money(u.cost);
+    e.btn.disabled = owned || S.cash < u.cost;
+    if (!owned && S.cash >= u.cost) canBoost = true;
   });
-  OFFICES.forEach((o, i) => {
-    const e = officeEls[i];
-    e.el.classList.toggle("owned", i <= S.office);
-    e.el.classList.toggle("locked", i > S.office + 1);
-    e.btn.textContent = i === S.office ? "You're here" : i < S.office ? "Outgrown" : i === S.office + 1 ? money(o.cost) : "Locked";
-    e.btn.disabled = i !== S.office + 1 || S.cash < o.cost;
-  });
-
-  // legacy
-  const ps = pendingStars(nw);
+  const ps = pendingStars();
   $("starsNow").textContent = `★${starsFree()} to spend`;
-  $("legacyText").textContent = `Sell your firm once it's worth $1M or more. You earn Stars, and each one makes staff earn 10% more in every future firm. Right now: ★${S.meta.stars} earned, +${S.meta.stars * 10}% income.`;
-  const sb = $("sellFirmBtn");
-  sb.disabled = ps <= 0;
-  sb.textContent = ps > 0 ? `Sell firm for ★${ps}` : `Unlocks at $1M · ${Math.floor(nw / PRESTIGE_AT * 100)}% there`;
+  $("legacyText").textContent = `Once this tower has earned $1M you can sell it for Stars. Each Star makes traders earn 10% more in every future tower. So far: ★${S.meta.stars} earned, +${S.meta.stars * 10}% income.`;
+  $("sellBtn").disabled = ps <= 0;
+  $("sellBtn").textContent = ps > 0 ? `Sell tower for ★${ps}` : `Unlocks at $1M earned · ${Math.floor(S.earned / PRESTIGE_AT * 100)}% there`;
+  let canPerk = false;
   PERKS.forEach(p => {
     const e = perkEls[p.id], owned = !!S.meta.perks[p.id], locked = !!p.req && !S.meta.perks[p.req];
     e.el.classList.toggle("owned", owned); e.el.classList.toggle("locked", !owned && locked);
     e.btn.textContent = owned ? "Owned" : locked ? "Locked" : `★${p.cost}`;
     e.btn.disabled = owned || locked || starsFree() < p.cost;
+    if (!owned && !locked && starsFree() >= p.cost) canPerk = true;
   });
-  // notify dot on Legacy tab when you can sell or buy a perk
-  const canLegacy = ps > 0 || PERKS.some(p => !S.meta.perks[p.id] && starsFree() >= p.cost && (!p.req || S.meta.perks[p.req]));
-  const lt = $("tab-legacy"); let dot = lt.querySelector(".dotn");
-  if (canLegacy && !dot) { dot = document.createElement("span"); dot.className = "dotn"; lt.appendChild(dot); }
-  else if (!canLegacy && dot) dot.remove();
-  // phone tab bar: badge the Firm tab when something there is affordable
-  const canBuy = canLegacy || (used < seats && STAFF.some(s => S.cash >= staffCost(s))) || UPGRADES.some(u => !S.upg[u.id] && (!u.req || S.upg[u.req]) && S.cash >= u.cost) || (S.office + 1 < OFFICES.length && S.cash >= OFFICES[S.office + 1].cost);
-  $("firmBadge").hidden = !canBuy || document.body.dataset.view === "firm";
-
-  // legend
-  $("legend").innerHTML =
-    `<span><i style="background:${ch >= 0 ? "var(--up)" : "var(--down)"}"></i>Price</span>` +
-    (S.upg.monitor ? `<span><i style="background:var(--fg);opacity:.6"></i>20-tick average</span>` : "") +
-    (st.shares !== 0 ? `<span><i style="background:var(--amber)"></i>Your average cost</span>` : "") +
-    `<span><i style="background:var(--muted);opacity:.5"></i>Day open</span>`;
-  drawChart();
+  const canLegacy = ps > 0 || canPerk;
+  dotOn($("tab-boosts"), canBoost); dotOn($("tab-legacy"), canLegacy);
+  $("b-boosts").hidden = !canBoost; $("b-legacy").hidden = !canLegacy;
 }
-let lastDeskKey = "";
-function renderDesks(seats) {
-  const show = Math.min(seats, 40);
-  const people = [];
-  for (let k = STAFF.length - 1; k >= 0; k--) for (let j = 0; j < staffCount(STAFF[k].id); j++) people.push(STAFF[k].e);
-  const key = show + ":" + people.join("");
-  if (key === lastDeskKey) return;
-  lastDeskKey = key;
-  const desks = $("desks"); desks.innerHTML = "";
-  for (let k = 0; k < show; k++) {
-    const dv = document.createElement("div"); dv.className = "desk";
-    if (k < people.length) dv.textContent = people[k];
-    desks.appendChild(dv);
-  }
-  if (people.length > show) { desks.lastChild.style.fontSize = "10px"; desks.lastChild.textContent = "+" + (people.length - show + 1); }
-  if (R.popSeat) { const filled = desks.children[Math.min(people.length, show) - 1]; if (filled) filled.classList.add("pop"); }
-  R.popSeat = false;
-}
-
-let COL = null;
-function drawChart() {
-  const c = $("chart"), dpr = window.devicePixelRatio || 1;
-  const w = c.clientWidth, h = c.clientHeight;
-  if (!w || !h) return;
-  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-  if (!COL) COL = { up: cssVar("--up"), down: cssVar("--down"), line: cssVar("--line"), muted: cssVar("--muted"), fg: cssVar("--fg"), amber: cssVar("--amber"), ink: cssVar("--ink"), mono: cssVar("--mono") };
-  const ctx = c.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const st = cur(), hs = st.hist;
-  const padR = 64, padT = 10, padB = 10, pw = w - padR, ph = h - padT - padB;
-  let lo = Math.min(...hs, st.open), hi = Math.max(...hs, st.open);
-  if (st.shares !== 0) { lo = Math.min(lo, st.avg); hi = Math.max(hi, st.avg); }
-  const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
-  const X = k => k / (HIST - 1) * pw, Y = v => padT + (1 - (v - lo) / (hi - lo)) * ph;
-  const offset = HIST - hs.length;
-
-  ctx.font = "11px " + COL.mono; ctx.textBaseline = "middle";
-  for (let g = 0; g <= 4; g++) {
-    const v = lo + (hi - lo) * g / 4, y = Y(v);
-    ctx.strokeStyle = COL.line; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke();
-    ctx.fillStyle = COL.muted; ctx.fillText(v < 10 ? v.toFixed(2) : v.toFixed(1), pw + 8, y);
-  }
-  ctx.setLineDash([2, 4]); ctx.strokeStyle = COL.muted; ctx.globalAlpha = 0.6;
-  ctx.beginPath(); ctx.moveTo(0, Y(st.open)); ctx.lineTo(pw, Y(st.open)); ctx.stroke();
-  ctx.globalAlpha = 1; ctx.setLineDash([]);
-
-  const upCol = st.p >= st.open ? COL.up : COL.down;
-  const grad = ctx.createLinearGradient(0, padT, 0, h);
-  grad.addColorStop(0, upCol + "55"); grad.addColorStop(1, upCol + "00");
-  ctx.beginPath();
-  hs.forEach((v, k) => { const x = X(k + offset), y = Y(v); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-  ctx.lineTo(X(HIST - 1), h); ctx.lineTo(X(offset), h); ctx.closePath();
-  ctx.fillStyle = grad; ctx.fill();
-  ctx.beginPath();
-  hs.forEach((v, k) => { const x = X(k + offset), y = Y(v); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-  ctx.strokeStyle = upCol; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
-  if (S.upg.monitor && hs.length > 20) {
-    ctx.beginPath();
-    for (let k = 19; k < hs.length; k++) {
-      let s = 0; for (let j = k - 19; j <= k; j++) s += hs[j];
-      const x = X(k + offset), y = Y(s / 20); k === 19 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = COL.fg; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  if (st.shares !== 0) {
-    const y = Y(st.avg);
-    ctx.setLineDash([6, 4]); ctx.strokeStyle = COL.amber; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(pw, y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = COL.amber; ctx.fillText(st.shares < 0 ? "short avg" : "your avg", 6, y - 9);
-  }
-  const ly = Y(st.p), lx = X(HIST - 1);
-  const pulse = 4 + 3 * Math.abs(Math.sin(Date.now() / 300));
-  ctx.beginPath(); ctx.arc(lx, ly, pulse + 3, 0, Math.PI * 2); ctx.fillStyle = upCol + "33"; ctx.fill();
-  ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fillStyle = upCol; ctx.fill();
-  ctx.fillStyle = upCol; ctx.fillRect(pw + 2, ly - 10, padR - 2, 20);
-  ctx.fillStyle = COL.ink; ctx.font = "600 11px " + COL.mono;
-  ctx.fillText(st.p < 10 ? st.p.toFixed(3) : st.p.toFixed(2), pw + 7, ly);
+function dotOn(el, on) { let d = el.querySelector(".dotn"); if (on && !d) { d = document.createElement("span"); d.className = "dotn"; el.appendChild(d); } else if (!on && d) d.remove(); }
+const SKY = [[0, "#3b4a7a", "#e08a5c"], [0.15, "#2b4f8f", "#5d86c4"], [0.6, "#24467f", "#4a72b0"], [0.78, "#3a2f6b", "#c4677a"], [0.9, "#141a33", "#2a2350"], [1, "#0b0f1f", "#141a33"]];
+function lerpHex(a, b, t) { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const c = [16, 8, 0].map(s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t)); return "#" + c.map(v => v.toString(16).padStart(2, "0")).join(""); }
+let lastSky = -1;
+function paintSky(t) {
+  const q = Math.round(t * 60) / 60; if (q === lastSky) return; lastSky = q;
+  let k = 0; while (k < SKY.length - 2 && SKY[k + 1][0] <= q) k++;
+  const [t0, a0, b0] = SKY[k], [t1, a1, b1] = SKY[k + 1], u = Math.min(1, (q - t0) / (t1 - t0 || 1));
+  const w = $("towerWrap");
+  w.style.setProperty("--sky1", lerpHex(a0, a1, u)); w.style.setProperty("--sky2", lerpHex(b0, b1, u));
+  w.classList.toggle("night", q > 0.82);
 }
 
 // ---------- toasts / modal ----------
 function toast(title, body) {
   const t = document.createElement("div"); t.className = "toast";
-  const b = document.createElement("b"); b.textContent = title; t.appendChild(b);
-  t.appendChild(document.createTextNode(body));
-  const box = $("toasts"); box.appendChild(t);
-  while (box.children.length > 4) box.firstChild.remove();
-  setTimeout(() => t.remove(), 4200);
+  const b = document.createElement("b"); b.textContent = title; t.appendChild(b); t.appendChild(document.createTextNode(body));
+  const box = $("toasts"); box.appendChild(t); while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => t.remove(), 4000);
 }
 function modal(title, body, buttons) {
   $("mTitle").textContent = title; $("mBody").textContent = body;
   const row = $("mBtns"); row.innerHTML = "";
-  (buttons || [{ label: "Back to the desk" }]).forEach((b, i) => {
-    const el = document.createElement("button");
-    el.textContent = b.label; el.className = i === 0 ? "primary" : "ghost";
+  (buttons || [{ label: "OK" }]).forEach((b, i) => {
+    const el = document.createElement("button"); el.textContent = b.label; el.className = i === 0 ? "primary" : "ghost";
     el.addEventListener("click", () => { $("modal").hidden = true; SFX.init(); if (b.fn) b.fn(); });
     row.appendChild(el);
   });
   $("modal").hidden = false; row.firstChild.focus();
 }
 
-// ---------- main loop ----------
+// ---------- loop ----------
 function tick() {
   S.tick++;
-  if (--R.nextNews <= 0) { spawnNews(); R.nextNews = 16 + Math.floor(Math.random() * 22); }
+  if (--R.nextNews <= 0) { spawnNews(); R.nextNews = Math.round(rand(22, 46)); }
   if (--R.nextTip <= 0) { spawnTip(); scheduleTip(); }
-  stepEvents();
-  stepPrices(false);
-  if (S.tick % 6 === 0) updateTrends();
-  const inc = incomeRate() * TICK_MS / 1000;
-  S.cash += inc; S.meta.stats.earned += inc;
-
-  let nw = netWorth();
-  if (nw <= 0) {
-    S.stocks.forEach(st => { S.cash += st.shares * st.p; st.shares = 0; st.avg = 0; });
-    S.cash = Math.max(S.cash, 0) + 250; S.streak = 0;
-    nw = netWorth();
-    SFX.play("loss"); shake();
-    modal("Margin call", "Your broker closed every position. A sympathetic uncle wired you $250 to start over.", [{ label: "Try again" }]);
-  } else if (nw < 20 && totalStaff() === 0) {
-    S.cash += 250; nw = netWorth();
-    modal("Rough day", "You're almost broke. Your mom lent you $250. Maybe hire an intern this time.", [{ label: "Thanks, Mom" }]);
+  stepMarket();
+  S.floors.forEach((f, i) => {
+    const amt = floorRate(i) * TICK;
+    if (f.manager) gain(amt);
+    else f.stored = Math.min(floorCap(i), f.stored + amt);
+  });
+  while (GOALS[S.goalIdx] && GOALS[S.goalIdx].ok()) {
+    toast("Goal complete", GOALS[S.goalIdx].t.replace(/ \(.*\)$/, ""));
+    SFX.play("goal"); confetti(); S.goalIdx++;
+    if (S.goalIdx === 8) toast("Legacy unlocked", "You can now sell your tower for Stars in the Legacy tab.");
   }
-  while (S.goalIdx < GOALS.length && nw >= GOALS[S.goalIdx][0]) {
-    toast("Goal reached", GOALS[S.goalIdx][1].replace(/^Reach /, "Reached ").replace(/^Become (a )?/, "You're a ").replace(/ \(.*\)$/, ""));
-    SFX.play("goal"); confetti();
-    if (GOALS[S.goalIdx][0] === PRESTIGE_AT) toast("Legacy unlocked", "You can now sell your firm for Stars. Open the Legacy tab.");
-    S.goalIdx++;
-  }
-  if (nw >= 1e6) award("million");
-  if (nw >= 1e9) award("billion");
-
+  if (S.earned >= 1e6) award("million");
+  if (S.earned >= 1e9) award("billion");
   if (S.tick % DAY_TICKS === 0) {
-    const pnl = nw - S.dayStartNW;
-    S.greenDays = pnl > 0 ? S.greenDays + 1 : 0;
-    if (S.greenDays >= 5) award("green5");
-    toast(`Day ${S.day} closed`, `${signed(pnl)} today. Net worth ${money(nw)}.`);
-    SFX.play("day");
-    S.day++; S.dayStartNW = nw;
-    S.stocks.forEach(st => { st.open = st.p; });
+    const made = S.earned - S.dayStart;
+    toast(`Day ${S.day} closed`, `Your tower made ${money(made)} today.`);
+    SFX.play("day"); S.day++; S.dayStart = S.earned;
+    R.prices.forEach(p => { p.open = p.p; });
   }
+  if (S.tick % 6 === 0) moveElevator();
   refresh();
   if (S.tick % 10 === 0) save();
 }
 function animate() {
-  const t = R.targetNW ?? netWorth();
-  const diff = t - R.dispNW;
-  R.dispNW = Math.abs(diff) < Math.max(0.01, Math.abs(t) * 1e-6) ? t : R.dispNW + diff * 0.15;
-  $("netWorth").textContent = money(R.dispNW);
-  drawChart();
+  const t = R.targetCash ?? S.cash, d = t - R.dispCash;
+  R.dispCash = Math.abs(d) < Math.max(0.01, Math.abs(t) * 1e-6) ? t : R.dispCash + d * 0.18;
+  $("cash").textContent = money(R.dispCash, R.dispCash < 1e4);
   requestAnimationFrame(animate);
 }
 
-function start(hotData) {
-  const had = load(hotData);
-  buildTape(); buildWatchlist(); buildQty(); buildEmpire(); refreshTabs();
-  scheduleTip(); R.nextTip = Math.min(R.nextTip, 70);
-  R.dispNW = netWorth();
-  if (had && !hotData) {
-    const cap = S.meta.perks.parachute ? 24 * 3600 : 8 * 3600;
-    const away = Math.min(cap, (Date.now() - (S.last || Date.now())) / 1000);
-    const earned = incomeRate() * away * (S.meta.perks.parachute ? 1 : 0.5);
-    if (away > 30 && earned > 1) {
-      S.cash += earned; S.meta.stats.earned += earned;
-      const hrs = away >= 3600 ? (away / 3600).toFixed(1) + " hours" : Math.round(away / 60) + " minutes";
-      modal("Welcome back", `You were away for ${hrs}. Your staff kept trading and made ${money(earned)}.`, [{ label: "Collect", fn: () => { SFX.play("tip"); confetti(); } }]);
+function start() {
+  const had = load();
+  initPrices(); buildTape(); buildRail(); renderBuilding(false); refreshTabs(); scheduleTip(); R.nextTip = Math.min(R.nextTip, 80);
+  R.dispCash = S.cash;
+  if (had) {
+    const away = Math.min(S.meta.perks.parachute ? 86400 : 28800, (Date.now() - (S.last || Date.now())) / 1000);
+    if (away > 30) {
+      let managed = 0, piled = 0;
+      S.floors.forEach((f, i) => {
+        const r = floorRate(i, false);
+        if (f.manager) managed += r * away * (S.meta.perks.parachute ? 1 : 0.5);
+        else { const before = f.stored; f.stored = Math.min(floorCap(i), f.stored + r * away); piled += f.stored - before; }
+      });
+      if (managed > 0) gain(managed);
+      if (managed + piled > 1) {
+        const hrs = away >= 3600 ? (away / 3600).toFixed(1) + " hours" : Math.round(away / 60) + " minutes";
+        modal("Welcome back", `You were away for ${hrs}.${managed > 0 ? `\n\nYour managers collected ${money(managed)}.` : ""}${piled > 0 ? `\n\n${money(piled)} is waiting on your floors. Tap to collect it.` : ""}`, [{ label: "Back to work", fn: () => { SFX.play("tip"); confetti(); } }]);
+      }
     }
   }
   if (!S.meta.tutorial) {
     S.meta.tutorial = true;
     modal("Welcome to Ticker Tycoon",
-      "You have $1,000 and a desk in your parents' basement.\n\n📰 Watch the Newswire. Good news pushes a stock up, bad news drags it down.\n💵 Buy low, sell high. Win trades in a row for a streak bonus.\n🧑‍🎓 Hire staff to earn money even when you're not trading.\n💡 Tap hot tips when they pop up.\n⭐ Reach $1M, then sell your firm for Stars that make every next run faster.",
-      [{ label: "Start trading" }]);
+      "You own a one-floor trading office. Your traders earn money that piles up on their floor.\n\n💰 Tap a floor's money pile to collect it.\n🧑‍💼 Tap a floor to hire traders, level it up, or hire a manager who collects for you.\n🏗️ Build new floors from the roof. Higher floors earn far more.\n📰 News moves markets. Good news makes a desk boom, bad news slows it down.\n⭐ Earn $1M, then sell the tower for Stars that make every next tower faster.",
+      [{ label: "Start building" }]);
   }
-  if (S.upg.scanner) updateTrends();
-  refresh();
+  refresh(); moveElevator();
   setInterval(tick, TICK_MS);
   requestAnimationFrame(animate);
-  window.addEventListener("resize", () => { COL = null; drawChart(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
   window.addEventListener("pagehide", save);
   document.addEventListener("pointerdown", () => SFX.init(), { passive: true });
-  document.querySelectorAll(".mnav button").forEach(b => b.addEventListener("click", () => {
-    document.body.dataset.view = b.dataset.view;
-    document.querySelectorAll(".mnav button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-    if (b.dataset.view === "news") $("newsBadge").hidden = true;
-    SFX.play("click"); window.scrollTo(0, 0); refresh();
-  }));
-  $("buyBtn").addEventListener("click", () => trade(1));
-  $("sellBtn").addEventListener("click", () => trade(-1));
+  $("buildBtn").addEventListener("click", () => { SFX.play("click"); openBuild(); });
+  $("sheetClose").addEventListener("click", closeSheet);
+  $("sheet").addEventListener("click", e => { if (e.target === $("sheet")) closeSheet(); });
   $("muteBtn").addEventListener("click", () => { S.meta.muted = !S.meta.muted; SFX.init(); refresh(); save(); });
+  document.querySelectorAll(".mnav button").forEach(b => b.addEventListener("click", () => { SFX.play("click"); setView(b.dataset.view); refresh(); }));
   document.addEventListener("keydown", e => {
     SFX.init();
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (!$("modal").hidden) { if (e.key === "Escape") $("modal").hidden = true; return; }
-    const k = e.key.toLowerCase();
-    if (k === "b") trade(1);
-    else if (k === "s") trade(-1);
-    else if (k === "m") { S.meta.muted = !S.meta.muted; refresh(); }
-    else if (k >= "1" && k <= "6") { S.sel = Number(k) - 1; refresh(); }
+    if (e.key === "Escape") { if (!$("modal").hidden) $("modal").hidden = true; else closeSheet(); }
+    if (e.key.toLowerCase() === "m" && !e.metaKey && !e.ctrlKey) { S.meta.muted = !S.meta.muted; refresh(); }
   });
   let armed = false;
   $("resetBtn").addEventListener("click", () => {
-    if (!armed) { armed = true; $("resetBtn").textContent = "Click again to erase all progress, Stars and trophies"; setTimeout(() => { armed = false; $("resetBtn").textContent = "Reset everything"; }, 3500); return; }
+    if (!armed) { armed = true; $("resetBtn").textContent = "Tap again to erase everything, including Stars and trophies"; setTimeout(() => { armed = false; $("resetBtn").textContent = "Reset everything"; }, 3500); return; }
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    S = freshState(); S.meta.tutorial = true; warmUp();
-    R.events = []; lastDeskKey = ""; armed = false; $("resetBtn").textContent = "Reset everything";
-    $("newsList").innerHTML = ""; S.tab = "staff"; refreshTabs(); refresh(); toast("Fresh start", "Back to the basement with $1,000.");
+    S = freshState(); S.meta.tutorial = true; R.events = []; armed = false; $("resetBtn").textContent = "Reset everything";
+    $("newsList").innerHTML = ""; closeSheet(); renderBuilding(false); setView("tower"); refresh(); toast("Fresh start", "Back to one floor.");
   });
-  window.claude?.hot?.snapshot?.(() => S);
 }
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? null);
+start();
 })();
 </script>
 </body>
